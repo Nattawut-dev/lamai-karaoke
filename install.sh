@@ -12,9 +12,9 @@ set -euo pipefail
 REPO="${LAMAI_REPO:-https://github.com/Nattawut-dev/lamai-karaoke.git}"
 DIR="${LAMAI_DIR:-$HOME/lamai-karaoke}"
 
-say()  { print -P "%F{magenta}==>%f %B$*%b"; }
-ok()   { print -P "  %F{green}✓%f $*"; }
-die()  { print -P "%F{red}✗ $*%f" >&2; exit 1; }
+say()  { print -P "%F{magenta}==>%f %B${*//\%/%%}%b"; }
+ok()   { print -P "  %F{green}✓%f ${*//\%/%%}"; }
+die()  { print -P "%F{red}✗ ${*//\%/%%}%f" >&2; exit 1; }
 
 say "Lamai Karaoke installer"
 

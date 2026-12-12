@@ -21,7 +21,7 @@ Stem separation runs AI models locally on the Mac's GPU, so it is heavy.
 | Chip | **Apple Silicon (M1 or newer)** | Uses the GPU via PyTorch MPS. **Intel Macs are not supported** (current PyTorch has no Intel Mac builds). |
 | macOS | **14 Sonoma or newer** | Required by PyTorch. |
 | Memory | **16 GB RAM recommended** | Separation uses ~4 GB GPU memory plus ~1.6 GB for Whisper. 8 GB Macs are untested and will likely swap or be slow. |
-| Disk | **~5 GB for models + library** | Models ~2.6 GB (+ ~1.6 GB Whisper in `~/.cache/huggingface`). Each 5-min song ≈ 110 MB; library is capped at 5 GB by default (`KARAOKE_MAX_GB`). |
+| Disk | **~10 GB total** | Python packages ~1.5 GB + separation models ~2.6 GB + Whisper ~1.6 GB (`~/.cache/huggingface`). Each 5-min song ≈ 110 MB; library is capped at 5 GB by default (`KARAOKE_MAX_GB`). |
 | Speed | Tested on Apple M5 / 16 GB only | Default model separates ~1.5× faster than real time; playback starts after ~6 s. Older chips will be slower — if separation can't keep up, pick the faster "RoFormer" model in the Library tab. |
 
 - แอปนี้ประมวลผล AI บนเครื่องทั้งหมด ต้องใช้ **Mac ชิป Apple Silicon (M1 ขึ้นไป)** และแนะนำ **RAM 16 GB**
@@ -90,7 +90,7 @@ Installer options: `LAMAI_DIR=<path>` (install location), `LAMAI_NO_APP=1` (skip
 ### Uninstall / ถอนการติดตั้ง
 
 ```bash
-rm -rf ~/lamai-karaoke "/Applications/Lamai Karaoke.app" "$HOME/Applications/Lamai Karaoke.app"
+rm -rf ~/lamai-karaoke "/Applications/Lamai Karaoke.app" "$HOME/Applications/Lamai Karaoke.app" "$HOME/Library/Logs/Lamai Karaoke"
 rm -rf ~/.cache/huggingface/hub/models--mlx-community--whisper-large-v3-turbo   # Whisper model
 rm -rf ~/.cache/torch/hub/checkpoints   # Demucs models (shared with other PyTorch apps — skip if unsure)
 ```

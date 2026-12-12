@@ -7,7 +7,7 @@ mac/build/
 .DS_Store
 .claude/
 
-# ไฟล์เสียงทดสอบที่ตัดมาจากเพลงจริง (มีลิขสิทธิ์) ห้ามเผยแพร่
+# Local audio & experiment files (never commit)
 static/lab/
 *.mp3
 *.flac

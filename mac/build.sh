@@ -5,6 +5,7 @@
 # แอปจำที่อยู่โฟลเดอร์โปรเจกต์นี้ไว้ ถ้าย้ายโฟลเดอร์ต้องสร้างใหม่
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 PROJECT="$PWD"
 NAME="Lamai Karaoke"
 OUT="mac/build/$NAME.app"
