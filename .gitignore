@@ -1,0 +1,16 @@
+.venv/
+library/
+__pycache__/
+*.pyc
+models/
+mac/build/
+.DS_Store
+.claude/
+
+# ไฟล์เสียงทดสอบที่ตัดมาจากเพลงจริง (มีลิขสิทธิ์) ห้ามเผยแพร่
+static/lab/
+*.mp3
+*.flac
+*.wav
+*.m4a
+*.webm

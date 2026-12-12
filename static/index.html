@@ -1,0 +1,2434 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lamai Karaoke</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0b0a10">
+<script>/* ตั้งธีมก่อนวาดหน้า กันจอกะพริบ */
+(()=>{let t;try{t=JSON.parse(localStorage.getItem("ks:theme"))}catch{}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: ห้องคาราโอเกะยามค่ำ — รายการเพลงซ้าย, วิดีโอ+เนื้อร้องตรงกลาง, คอนโซลมิกเซอร์ล่าง
+   แต่ละโซนมีขนาดของตัวเอง ไม่ล้นทับกัน; พื้นหลังเรืองแสงตามปกเพลงที่เล่นอยู่ */
+:root{
+  --bg:#0b0a10; --ink:255 255 255; --bgc:11 10 16; --sink:0 0 0; --glass-h:rgba(14,12,20,.6); --glass-a:rgba(14,12,20,.45); --art-op:.32; --panel:rgba(24,21,33,.72); --panel-solid:#16131e; --panel-2:rgb(var(--ink) / .055); --line:rgb(var(--ink) / .08); --line-2:rgb(var(--ink) / .14);
+  --fg:#f3eff9; --dim:#a39bb6; --faint:#6c6480;
+  --accent:#ff4f86; --accent-2:#ffb547; --glow:rgba(255,79,134,.45); --ok:#5fd4a0; --warn:#ffb547; --err:#ff6b6b;
+  --vocals:#ff5c8a; --chorus:#ff9a76; --drums:#ffb547; --bass:#8c98ff; --guitar:#5fd4a0; --piano:#5cc8ff; --other:#c58cff;
+  --f-display:"Bai Jamjuree","IBM Plex Sans Thai",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans Thai",system-ui,-apple-system,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --r:16px; --r-sm:10px; --tab-on:rgb(255 255 255 / .1);
+  --blur:saturate(140%) blur(18px);
+  color-scheme:dark;
+}
+/* ธีมสว่าง */
+:root[data-theme=light]{
+  --bg:#f6f3fa; --ink:30 20 50; --bgc:246 243 250; --sink:60 45 90; --glass-h:rgba(255,255,255,.7); --glass-a:rgba(255,255,255,.55); --art-op:.22;
+  --panel:rgba(255,255,255,.78); --panel-solid:#fff; --panel-2:rgb(30 20 50 / .05); --line:rgb(30 20 50 / .09); --line-2:rgb(30 20 50 / .18);
+  --fg:#1d1729; --dim:#655c78; --faint:#9a92ab;
+  --tab-on:#fff;
+  --accent:#e8336c; --glow:rgba(232,51,108,.3); --ok:#16a06a; --warn:#c77a00; --err:#d93a3a;
+  --vocals:#e8336c; --chorus:#e0663f; --drums:#d98a00; --bass:#5866e8; --guitar:#16a06a; --piano:#1a96d6; --other:#9b5be0;
+  color-scheme:light;
+}
+:root[data-theme=light] .ch input[type=range]::-webkit-slider-thumb{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 45%,transparent),0 1px 4px rgba(0,0,0,.25)}
+:root[data-theme=light] .lyric.now{text-shadow:none}
+:root[data-theme=light] .ch.master{--c:var(--fg)}
+:root[data-theme=light] .ch .ms button{background:var(--panel-solid)}
+:root[data-theme=light] .ch .meter{background:rgb(30 20 50 / .08)}
+:root[data-theme=light] .lyric .w.done{text-shadow:none}
+:root[data-theme=light] .presets button.on{color:var(--accent)}
+:root[data-theme=light] .screen{box-shadow:0 20px 50px -24px rgba(40,20,60,.45),0 0 0 1px var(--line)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-body);-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:rgb(var(--ink) / .1);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:rgb(var(--ink) / .18)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* พื้นหลังเรืองแสงจากปกเพลง */
+.backdrop{position:fixed;inset:-80px;z-index:-1;background:var(--bg)}
+.backdrop::before{content:"";position:absolute;inset:0;background:var(--art,none) center/cover;filter:blur(70px) saturate(160%);opacity:var(--art-op);transition:opacity .8s}
+.backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(var(--bgc) / .35),rgb(var(--bgc) / .85))}
+
+.app{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100%;height:100dvh}
+header{grid-column:1/-1;position:relative;z-index:30;display:flex;align-items:center;gap:18px;padding:10px max(18px,env(safe-area-inset-right)) 10px max(18px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--glass-h);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.brand{font:700 19px/1 var(--f-display);letter-spacing:.01em;white-space:nowrap;display:flex;align-items:center;gap:10px}
+form.search{flex:1;display:flex;max-width:620px;position:relative}
+form.search input{flex:1;min-width:0;background:rgb(var(--ink) / .06);border:1px solid var(--line);border-radius:999px;padding:10px 140px 10px 42px;transition:border-color .15s,background .15s}
+form.search input:focus{outline:none;border-color:var(--accent);background:rgb(var(--ink) / .09);box-shadow:0 0 0 4px rgba(255,79,134,.15)}
+form.search::before{content:"";position:absolute;left:16px;top:50%;width:14px;height:14px;margin-top:-8px;border:2px solid var(--faint);border-radius:50%;pointer-events:none}
+form.search::after{content:"";position:absolute;left:29px;top:50%;width:6px;height:2px;margin-top:5px;background:var(--faint);transform:rotate(45deg);pointer-events:none}
+/* ปุ่มล้าง (×) ชิดซ้ายของปุ่มค้นหา: ใช้ปุ่มของเราเอง ปุ่มของเบราว์เซอร์มองแทบไม่เห็นและวางไม่ได้ */
+form.search .sbtns{position:absolute;right:4px;top:4px;bottom:4px;display:flex;align-items:center;gap:4px}
+form.search .btn{height:100%;padding:0 20px}
+form.search .clear{width:30px;height:30px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:rgb(var(--ink) / .1);color:var(--dim);transition:background .15s,color .15s}
+form.search .clear:hover{background:rgb(var(--ink) / .18);color:var(--fg)}
+form.search .clear svg{width:14px;height:14px}
+form.search:has(input:placeholder-shown) .clear{visibility:hidden}
+form.search input::placeholder{color:var(--faint)}
+form.search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+.btn{background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:500;transition:border-color .15s,background .15s,transform .1s}
+.btn:hover{border-color:var(--line-2);background:rgb(var(--ink) / .09)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);border-color:transparent;color:#fff;font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.link{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);white-space:nowrap}
+.link i{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(95,212,160,.18)}
+.link[data-state=bad] i{background:var(--err);box-shadow:0 0 0 3px rgba(255,107,107,.18)}
+.link[data-state=warn] i{background:var(--warn);box-shadow:0 0 0 3px rgba(255,181,71,.18)}
+.mini{background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px}
+.btn.mode{padding:6px 14px;font-size:13px}
+.unlock{position:fixed;inset:0;z-index:50;display:grid;place-content:center;gap:10px;text-align:center;padding:24px;
+  background:rgb(var(--bgc) / .8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer}
+.unlock b{font:700 26px var(--f-display);color:var(--accent)}
+.unlock span{color:var(--dim);max-width:34ch}
+body.remote #yt,body.remote #lv{display:none}
+
+/* รายการเพลง */
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--glass-a);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+/* แท็บแบบ segmented: รางสีเทาเรียบ ๆ แท็บที่เลือกเป็นแผ่นสีพื้น (ขาวในธีมสว่าง) */
+.tabs{display:flex;margin:12px 12px 6px;padding:3px;gap:2px;background:rgb(var(--ink) / .06);border-radius:11px}
+.tabs button{flex:1;background:none;border:0;border-radius:8px;padding:7px;color:var(--dim);font-weight:500;font-size:14px;transition:background .15s,color .15s}
+.tabs button:hover{color:var(--fg)}
+.tabs button[aria-selected=true]{background:var(--tab-on);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 / .12),0 0 0 .5px rgb(var(--ink) / .08)}
+.list{overflow:auto;flex:1;padding:4px 8px 10px}
+.item{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;padding:8px;border-radius:12px;cursor:pointer;align-items:start;position:relative;transition:background .15s}
+.item:hover{background:rgb(var(--ink) / .05)}
+.item.current{background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:inset 3px 0 0 var(--accent)}
+.item img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:var(--line);transition:transform .2s}
+.item:hover img{transform:scale(1.03)}
+.item .t{font-weight:500;font-size:14px;line-height:1.38;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.item .s{font-size:12px;color:var(--dim);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:600 11px/1.6 var(--f-body);padding:1px 7px;border-radius:999px;background:rgba(95,212,160,.15);color:var(--ok)}
+.chip.part{background:rgba(255,181,71,.15);color:var(--warn)}
+/* ปุ่มลบตรึงไว้มุมขวาล่าง ตรงกับบรรทัดล่างสุดของข้อมูลเพลง ข้อความยืนยันที่ยาวกว่าขยายไปทางซ้ายทับบนแถว ไม่ดันอะไรขยับ */
+.item .del{position:absolute;right:8px;bottom:6px;height:22px;line-height:22px;padding:0 9px;white-space:nowrap;background:none;border:0;color:var(--faint);font-size:12px;border-radius:999px;opacity:0;transition:opacity .15s,background .15s,color .15s}
+.item:hover .del,.item .del:focus-visible,.item .del.confirm{opacity:1}
+.item .del:hover{color:var(--err)}
+.item .del.confirm{color:var(--err);font-weight:600;background:color-mix(in srgb,var(--err) 14%,var(--panel-solid))}
+@media (hover:none){.item .del{opacity:1}}
+.empty{color:var(--dim);padding:32px 18px;text-align:center;font-size:14px}
+.foot{padding:12px 16px;border-top:1px solid var(--line);font:12px var(--f-body);font-variant-numeric:tabular-nums;color:var(--dim);display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.foot .limit{margin-left:auto;display:flex;align-items:center;gap:6px}
+.foot select{background:rgb(var(--ink) / .06);border:1px solid var(--line);border-radius:8px;padding:3px 6px;font:12px var(--f-body);color:var(--fg)}
+.usage-bar{flex-basis:100%;height:4px;border-radius:2px;background:rgb(var(--ink) / .08);overflow:hidden}
+.usage-bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.usage-bar i.high{background:var(--warn)}
+.foot .hint{flex-basis:100%;font:11.5px/1.45 var(--f-body);color:var(--faint)}
+.model{border-top:1px solid var(--line);font-size:12px;color:var(--dim)}
+.model summary{list-style:none;cursor:pointer;padding:10px 16px;display:flex;align-items:center;gap:8px}
+.model summary::-webkit-details-marker{display:none}
+.model summary::after{content:"▾";color:var(--faint);transition:transform .2s}
+.model[open] summary::after{transform:rotate(180deg)}
+.model summary b{font:600 12.5px var(--f-display);color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model .st{margin-left:auto;font:11.5px var(--f-body);color:var(--faint)}
+.model .st.busy{color:var(--warn)}
+.model .st.err{color:var(--bad, #ff6b6b)}
+.model .hint{padding:0 16px 12px;font:11.5px/1.45 var(--f-body);color:var(--faint)}
+.mopts{display:grid;gap:6px;padding:0 16px 8px;max-height:40vh;overflow:auto}
+.mopt{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:baseline;text-align:left;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgb(var(--ink) / .03);color:var(--fg);font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.mopt:hover{border-color:var(--line-2)}
+.mopt i{grid-row:span 2;align-self:center;width:14px;height:14px;border-radius:50%;border:2px solid var(--line-2)}
+.mopt b{font:600 13px var(--f-display)}
+.mopt .sp{font:11.5px var(--f-body);color:var(--dim)}
+.mopt small{grid-column:2 / 4;font-size:12px;line-height:1.4;color:var(--faint)}
+.mopt[aria-checked=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.mopt[aria-checked=true] i{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 0 45%,transparent 50%)}
+.redo{margin:0 16px 12px;justify-self:start;align-self:flex-start}
+.item .thumb{position:relative;width:96px}
+.fav,.favbtn{display:grid;place-items:center;padding:0;border:0;background:none;color:var(--faint);transition:color .15s,opacity .15s,transform .15s}
+.fav svg,.favbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.fav[aria-pressed=true] svg,.favbtn[aria-pressed=true] svg{fill:currentColor}
+.fav[aria-pressed=true],.favbtn[aria-pressed=true]{color:#ff5c8a}
+.fav:active,.favbtn:active{transform:scale(.85)}
+.item .fav{position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;opacity:0}
+.item:hover .fav,.item .fav:focus-visible,.item .fav[aria-pressed=true]{opacity:1}
+.item .fav[aria-pressed=true]{color:#ff5c8a}
+@media (hover:none){.item .fav{opacity:.85}}
+.favbtn{width:26px;height:26px;flex:none;align-self:center;border-radius:50%}
+.favbtn:hover{color:#ff5c8a}
+.favbtn svg{width:18px;height:18px}
+.chip.old{background:rgb(var(--ink) / .07);color:var(--dim)}
+
+/* พื้นที่หลัก: แถวบน (วิดีโอ+เนื้อเพลง) ยืดตามที่เหลือ, คอนโซลสูงตามเนื้อหา */
+main{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(380px,1fr) auto;overflow:auto}
+/* วิดีโอกว้างที่สุดเท่าที่พื้นที่ให้ (เหลือที่ให้เนื้อเพลงอย่างน้อย 340px) และกล่องเนื้อเพลงสูงเท่าวิดีโอพอดี
+   คิดจากขนาดของ .stage เอง (container query) ไม่ใช่จากเนื้อหา จึงไม่ดันกันล้น */
+.stage{container-type:size;display:flex;align-items:flex-start;gap:18px;padding:18px max(18px,env(safe-area-inset-right)) 12px 18px;min-height:0}
+.stage{--vw:min(100cqw - 358px, 100cqh * 16 / 9)}
+.vcol{flex:none;width:var(--vw);min-width:0}
+.screenbox{display:block}
+.screen{position:relative;aspect-ratio:16/9;width:100%;background:#000;border-radius:var(--r);overflow:hidden;cursor:pointer;
+  box-shadow:0 20px 60px -20px rgba(0,0,0,.8),0 0 0 1px var(--line)}
+.screen #yt,.screen iframe,.screen #lv{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.screen #lv{object-fit:contain;background:#000}
+.screen .cover{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--dim);background:#121016}
+.screen .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35}
+.screen .cover span{position:relative;max-width:40ch;line-height:1.6}
+.nowinfo{display:flex;align-items:baseline;gap:10px;min-width:0;margin-bottom:10px}
+.nowinfo:has(.nowtitle:empty){display:none}
+#wipeBtn:empty{display:none}
+.nowtitle{font:600 16px/1.35 var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nowsub{color:var(--dim);font-size:13px;white-space:nowrap;flex:none}
+
+.lyrics{flex:1;min-width:0;height:calc(var(--vw) * 9 / 16);background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;overflow:hidden}
+.lyrics-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--dim)}
+.lyrics-head b{font:600 12px var(--f-body);color:var(--dim);margin-right:auto}
+.lyrics-head button{background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font:12px var(--f-body);font-variant-numeric:tabular-nums;color:var(--dim);transition:border-color .15s,color .15s}
+.lyrics-head button:hover{border-color:var(--line-2);color:var(--fg)}
+.lyrics-body{flex:1;min-height:0;overflow:hidden;position:relative;padding:12px 22px;mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent)}
+.lyrics-track{transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.lyric{font:500 19px/1.45 var(--f-display);color:var(--faint);padding:6px 0;transition:color .25s,opacity .25s;transform-origin:left center}
+.lyric.past{color:var(--dim);opacity:.55}
+.lyric{position:relative}
+.lyric[data-cd]::before{content:attr(data-cd);position:absolute;left:0;bottom:calc(100% - 8px);font-size:13px;line-height:1;letter-spacing:.45em;color:var(--accent);animation:cdin .3s}
+@keyframes cdin{from{opacity:0}}
+.lyric.now{color:var(--fg);font-size:25px;font-weight:600}
+.lyric .w.done{color:var(--accent)}
+.lyrics-track .lyric{cursor:pointer}
+.lyrics-track .lyric:not(.now):hover{color:var(--dim)}
+.lyrics-track.linemode .lyric.now{color:var(--accent)}
+body.big .lyrics-track.linemode .lyric.now{color:#ff5c8a}
+.lyric .w.part{background:linear-gradient(90deg,var(--accent) var(--p),var(--fg) var(--p));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lyrics-msg{color:var(--dim);font-size:14px;padding:20px 4px;display:grid;gap:10px}
+.lyrics-body.finding{overflow:auto;mask-image:none;-webkit-mask-image:none;padding:14px 16px}
+.lyr-find{display:grid;gap:10px}
+.lyr-find p{margin:0;font-size:13px;color:var(--dim)}
+.lyr-find form{display:flex;gap:6px}
+.lyr-find input{flex:1;min-width:0;background:rgb(var(--ink) / .06);border:1px solid var(--line);border-radius:999px;padding:8px 14px}
+.lyr-find input:focus{outline:none;border-color:var(--accent)}
+.lyr-cands{display:grid;gap:4px}
+.lyr-cand{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;text-align:left;padding:9px 12px;border:1px solid transparent;border-radius:10px;background:none;transition:background .15s,border-color .15s}
+.lyr-cand:hover,.lyr-cand:focus-visible{background:var(--panel-2);border-color:var(--line)}
+.lyr-cand b{font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lyr-cand .d{font:12px var(--f-mono);color:var(--dim)}
+.lyr-cand .a{font-size:12.5px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lyr-cand > span:last-child:not(.a){font-size:11.5px;color:var(--faint);text-align:right}
+.lyr-cand .ok{color:var(--ok)}
+.lyr-note{font-size:13px;color:var(--faint);padding:6px 2px}
+.lyrics-msg form{display:flex;gap:6px}
+.lyrics-msg input{flex:1;min-width:0;background:rgb(var(--ink) / .06);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+
+/* คอนโซล */
+.console{margin:0 max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) 18px;background:var(--panel);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px 14px}
+.transport{display:flex;align-items:center;gap:14px}
+.play{width:48px;height:48px;border-radius:50%;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none;transition:transform .1s,filter .15s}
+.play:hover{filter:brightness(1.1)}
+.play:active{transform:scale(.94)}
+.play:disabled{background:rgb(var(--ink) / .08);color:var(--faint);cursor:default;box-shadow:none}
+.play svg{width:18px;height:18px}
+.time{font:12.5px var(--f-mono);color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:38px;text-align:center}
+.seek{flex:1;position:relative;height:24px;cursor:pointer;touch-action:none}
+.seek .rail{position:absolute;left:0;right:0;top:9px;height:6px;border-radius:3px;background:rgb(var(--ink) / .08);overflow:hidden;transition:height .15s,top .15s}
+.seek:hover .rail{top:8px;height:8px;border-radius:4px}
+.seek .ready{position:absolute;inset:0;opacity:.6}
+.seek .fill{position:absolute;left:0;top:0;bottom:0;background:var(--accent);border-radius:inherit}
+.seek .knob{position:absolute;top:4px;width:16px;height:16px;border-radius:50%;background:#fff;margin-left:-8px;box-shadow:0 1px 4px rgba(0,0,0,.45);transition:transform .15s}
+.seek:hover .knob{transform:scale(1.15)}
+.status{font-size:12.5px;color:var(--dim);min-height:19px;margin:4px 0 14px 62px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.status [aria-hidden]{color:var(--faint)}
+.status .warn{color:var(--warn)}
+.status .err{color:var(--err)}
+
+.mix{display:flex;gap:16px;align-items:stretch}
+.presets{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:6px;width:240px;flex:none}
+.tune{display:grid;align-content:start;gap:6px;width:196px;flex:none;padding-left:16px;border-left:1px solid var(--line)}
+.tune b{font:600 12px var(--f-body);color:var(--dim);margin-bottom:2px}
+.tune .row{display:grid;grid-template-columns:1fr 30px 50px 30px;align-items:center;gap:4px;font-size:12.5px;color:var(--dim)}
+.tune .row button{height:28px;padding:0;border-radius:999px;background:var(--panel-2);border:1px solid var(--line);font-size:16px;line-height:1;transition:border-color .15s,background .15s}
+.tune .row button:hover:not(:disabled){border-color:var(--line-2);background:rgb(var(--ink) / .09)}
+.tune .row button:disabled{opacity:.35;cursor:default}
+.tune output{text-align:center;font:600 13px var(--f-mono);font-variant-numeric:tabular-nums;color:var(--dim);cursor:pointer;border-radius:6px;padding:3px 0}
+.tune output.mod{color:var(--accent)}
+.tune .guide{margin-top:2px;background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:7px 10px;font-size:13px;transition:border-color .15s,background .15s}
+.tune .guide:hover{border-color:var(--line-2)}
+.tune .guide[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.tune .guide.helping{background:var(--accent);color:#fff;border-color:var(--accent)}
+.presets b{grid-column:1/-1;font:600 12px var(--f-body);color:var(--dim);margin-bottom:2px}
+.presets button{text-align:center;background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:7px 10px;font-size:13px;white-space:nowrap;transition:border-color .15s,background .15s,color .15s}
+.presets button:hover{border-color:var(--line-2);background:rgb(var(--ink) / .09)}
+.presets button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--fg)}
+.faders{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;padding-bottom:2px}
+.ch{flex:1;min-width:68px;background:rgb(var(--ink) / .035);border:1px solid var(--line);border-radius:14px;padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;--c:var(--fg);--v:66.7%;transition:border-color .2s,opacity .2s}
+.ch:hover{border-color:var(--line-2)}
+.ch.master{--c:#fff;background:rgb(var(--ink) / .06)}
+.ch .name{font:600 12.5px var(--f-display);color:var(--c);white-space:nowrap}
+.ch .val{font:11.5px var(--f-mono);color:var(--dim);font-variant-numeric:tabular-nums}
+.ch .fwrap{display:flex;gap:8px;height:128px;align-items:stretch}
+/* fader แนวตั้ง: แถบสีเติมตามระดับ */
+.ch input[type=range]{writing-mode:vertical-lr;direction:rtl;width:24px;height:100%;margin:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer}
+.ch input[type=range]::-webkit-slider-runnable-track{width:6px;border-radius:3px;background:linear-gradient(to top,var(--c) var(--v),rgb(var(--ink) / .1) var(--v))}
+.ch input[type=range]::-moz-range-track{width:6px;border-radius:3px;background:rgb(var(--ink) / .1)}
+.ch input[type=range]::-moz-range-progress{width:6px;border-radius:3px;background:var(--c)}
+.ch input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:12px;border-radius:6px;background:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 45%,transparent),0 2px 6px rgba(0,0,0,.5);margin-left:-8px}
+.ch input[type=range]::-moz-range-thumb{width:22px;height:12px;border:0;border-radius:6px;background:#fff}
+/* จอสัมผัส: นิ้วจัดการเองใน touchFader() ช่องเลื่อนของเบราว์เซอร์จะแย่งกับการเลื่อนหน้า */
+@media (pointer:coarse){.ch .fwrap{touch-action:pan-x}.ch input[type=range]{pointer-events:none}}
+.ch .meter{width:4px;border-radius:2px;background:rgb(var(--sink) / .35);position:relative;overflow:hidden}
+.ch .meter i{position:absolute;left:0;right:0;bottom:0;background:var(--c);height:0%;opacity:.9;border-radius:2px}
+.ch .ms{display:flex;gap:4px}
+.ch .ms button{width:32px;height:28px;border-radius:8px;border:1px solid var(--line);background:rgb(var(--sink) / .25);font:600 10.5px var(--f-mono);color:var(--dim);padding:0;transition:background .15s,color .15s}
+.ch .ms button:hover{color:var(--fg)}
+.ch .ms button.m.on{background:var(--err);border-color:var(--err);color:#1a0505}
+.ch .ms button.s.on{background:var(--accent-2);border-color:var(--accent-2);color:#1a1205}
+.ch.off{opacity:.55}
+.unity{font:10px var(--f-mono);color:var(--faint);height:22px;line-height:22px}
+
+/* จอใหญ่: วิดีโอเต็มจอ เนื้อเพลงตัวใหญ่ซ้อนด้านล่างแบบตู้คาราโอเกะ ซ่อนทุกอย่างที่เหลือ
+   ใช้สีตายตัว (ไม่ตามธีม) เพราะอยู่บนวิดีโอเสมอ */
+.bigbar,.bigprog{display:none}
+body.big{background:#000;cursor:none}
+body.big.ui{cursor:auto}
+body.big .app{grid-template-columns:1fr;grid-template-rows:1fr}
+body.big header,body.big aside,body.big .console,body.big .nowinfo,body.big .lyrics-head,body.big .backdrop{display:none}
+body.big main{grid-template-rows:1fr;overflow:hidden}
+body.big .stage{display:block;container-type:normal;padding:0;height:100dvh}
+body.big .vcol{width:100%;height:100%}
+body.big .screenbox{height:100%;display:grid;place-items:center;background:#000}
+body.big .screen{width:min(100vw,100dvh * 16 / 9);border-radius:0;box-shadow:none}
+body.big .lyrics{position:fixed;left:0;right:0;bottom:0;height:36dvh;background:linear-gradient(transparent,rgba(0,0,0,.72) 35%,rgba(0,0,0,.88));border:0;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+body.big .lyrics-body{padding:0 6vw;text-align:center;mask-image:none;-webkit-mask-image:none}
+body.big .lyric{font-size:clamp(22px,2.8vw,42px);color:rgba(255,255,255,.6);padding:.15em 0;transform-origin:center}
+body.big .lyric.past{opacity:0}
+body.big .lyric[data-cd]::before{left:50%;transform:translateX(-50%);font-size:.6em;color:#ff5c8a;bottom:100%}
+body.big .lyric.now{font-size:clamp(30px,4.4vw,68px);color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+body.big .lyric .w.done{color:#ff5c8a}
+body.big .lyric .w.part{background:linear-gradient(90deg,#ff5c8a var(--p),#fff var(--p));-webkit-background-clip:text;background-clip:text}
+body.big .lyrics-msg{display:none}
+body.big .bigbar{display:flex;position:fixed;top:0;left:0;right:0;z-index:40;align-items:center;gap:16px;padding:16px 20px;color:#fff;font:600 17px var(--f-display);
+  background:linear-gradient(rgba(0,0,0,.65),transparent);opacity:0;transition:opacity .3s;pointer-events:none}
+body.big .bigbar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.big .bigbar .btn{color:#fff;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);font:500 14px var(--f-body)}
+body.big .bigbar kbd{font:12px var(--f-mono);opacity:.6;margin-left:4px}
+body.big.ui .bigbar{opacity:1;pointer-events:auto}
+body.big .bigprog{display:block;position:fixed;left:0;right:0;bottom:0;height:3px;z-index:40;background:rgba(255,255,255,.12)}
+body.big .bigprog i{display:block;height:100%;width:0;background:#ff5c8a}
+body.remote #bigBtn,body.remote #qrBtn{display:none}
+.icon-btn.toggle[aria-pressed=true]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,transparent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.toasts{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:grid;gap:8px;justify-items:center;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
+.toast{display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:12px;background:var(--panel-solid);border:1px solid var(--line-2);color:var(--fg);font-size:14px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);
+  opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:auto;max-width:100%}
+.toast.in{opacity:1;transform:none}
+.toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.toast button{flex:none;background:none;border:0;color:var(--accent);font-weight:600;font-size:13.5px;padding:2px 4px}
+.randsrc{display:flex;align-items:center;gap:4px;margin:2px 12px 6px;padding:4px 4px 4px 10px;border:1px solid var(--line);border-radius:12px;font-size:12.5px;color:var(--dim)}
+.randsrc span{margin-right:auto;white-space:nowrap}
+.randsrc button{border:0;background:none;border-radius:8px;padding:5px 9px;font-size:12.5px;color:var(--dim);white-space:nowrap}
+.randsrc button:hover{color:var(--fg)}
+.libview{padding-left:4px}
+.libview button{flex:1}
+.randsrc button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600}
+.chip.qtag{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.item .qadd:disabled{background:none;border-color:var(--line);color:var(--faint);cursor:default;font-weight:500}
+.qr{border:1px solid var(--line);border-radius:var(--r);background:var(--panel-solid);color:var(--fg);padding:22px;max-width:min(92vw,560px)}
+.qr::backdrop{background:rgb(var(--bgc) / .7);backdrop-filter:blur(6px)}
+.qr h2{margin:0 0 4px;font:600 18px var(--f-display)}
+.qr .qrvia{margin:12px 0 10px}
+.qr .qrvia button[aria-checked=true]{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:600}
+.qr p{margin:0 0 16px;font-size:13.5px;color:var(--dim);max-width:44ch}
+.qr .codes{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+.qr figure{margin:0;display:grid;gap:8px;justify-items:center;font-size:12.5px;color:var(--dim)}
+.qr figure img{width:220px;height:220px;border-radius:10px;background:#fff}
+.qr figure code{font:12px var(--f-mono);color:var(--fg);user-select:all}
+.qr .close{margin:18px auto 0;display:block}
+
+/* จอหลักเตี้ย: ย่อคอนโซล */
+@media (min-width:901px) and (max-height:820px){
+  .ch .fwrap{height:96px}
+  .status{margin-bottom:8px}
+}
+
+/* รีโมตบนจอใหญ่: ไม่มีวิดีโอ ใช้แถบปกเตี้ย ๆ แทน */
+body.remote .stage{container-type:normal;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(320px,1fr);align-items:stretch}
+body.remote .vcol{width:auto}
+body.remote .screen{width:100%;aspect-ratio:auto;height:120px}
+body.remote .lyrics{height:auto;min-height:260px}
+
+@media (max-width:900px){
+  body{overflow:auto}
+  .app{grid-template-columns:1fr;grid-template-rows:auto auto auto;height:auto;min-height:100dvh}
+  aside{border-right:0;border-bottom:1px solid var(--line);max-height:42vh}
+  main{display:flex;flex-direction:column;overflow:visible}
+  .stage,body.remote .stage{container-type:normal;display:grid;grid-template-columns:1fr;padding:14px 14px 10px}
+  .vcol{width:auto}
+  .screen{width:100%}
+  .lyrics,body.remote .lyrics{height:300px;min-height:0}
+  .lyric{font-size:17px}
+  .lyric.now{font-size:21px}
+  .status{margin-left:0}
+  header{flex-wrap:wrap;gap:10px 14px;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+  form.search{order:5;flex-basis:100%;max-width:none}
+  .console{margin:0 14px 14px}
+  /* รีโมตบนมือถือ: ปุ่มเล่น+มิกเซอร์ขึ้นก่อน แล้วค่อยเนื้อเพลง รายการเพลงไว้ล่างสุด */
+  .mix{flex-direction:column;gap:12px}
+  .presets{width:auto;display:flex;flex-wrap:wrap}
+  .presets b{flex-basis:100%}
+  .presets button{padding:6px 12px}
+  .tune{width:auto;padding:12px 0 0;border-left:0;border-top:1px solid var(--line);grid-template-columns:1fr 1fr;column-gap:18px}
+  .tune b,.tune .guide{grid-column:1/-1}
+  .ch{min-width:60px;flex:none;padding:8px 4px}
+  .ch .ms button{width:24px}
+  .ch .fwrap{height:110px}
+  body.remote aside{order:2;max-height:none}
+  body.remote main{order:1}
+  body.remote .console{order:-1;margin-top:14px}
+  /* รายการเพลงมีที่พอเห็นหลายเพลง (ส่วนหัว/ท้ายของแท็บกินที่ไปเกือบครึ่ง) */
+  aside{max-height:none}
+  aside .list{flex:none;max-height:46vh}
+  body.remote aside .list{max-height:none}
+}
+@media (max-width:600px){
+  .brand em{display:none}
+  #linkText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}  /* จุดสีพอ ข้อความอยู่ใน title */
+  header{column-gap:10px}
+  /* ปุ่มอยู่แถวบน แถบเลื่อนตำแหน่งได้เต็มความกว้างแถวล่าง */
+  .transport{flex-wrap:wrap;row-gap:10px}
+  .transport .play{margin-right:auto}
+  .transport::before{content:"";order:2;flex-basis:100%}
+  .transport .time,.transport .seek{order:3}
+  .nowinfo{flex-wrap:wrap;row-gap:2px}
+  .nowtitle{flex:1 1 0}
+  .nowsub{flex-basis:100%;white-space:normal;padding-left:36px}
+  .nextcard{font-size:12px;max-width:75%}
+}
+/* โลโก้ + ปุ่มไอคอน */
+.brand img{width:32px;height:32px;border-radius:9px;box-shadow:0 4px 16px var(--glow)}
+.brand em{font-style:normal;font-weight:500;color:var(--dim)}
+.icon-btn{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--panel-2);color:var(--dim);padding:0;transition:color .15s,border-color .15s,background .15s}
+.icon-btn:hover:not(:disabled){color:var(--fg);border-color:var(--line-2)}
+.icon-btn:disabled{opacity:.35;cursor:default}
+.icon-btn svg{width:18px;height:18px}
+.langbtn{font:600 11.5px var(--f-mono);letter-spacing:.04em}
+
+/* คำแนะนำการค้นหา */
+.suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:var(--panel-solid);border:1px solid var(--line-2);border-radius:14px;padding:6px;box-shadow:0 18px 50px -12px rgba(0,0,0,.55);max-height:min(70vh,460px);overflow:auto}
+.suggest .sh{font:600 11.5px var(--f-body);color:var(--faint);padding:8px 10px 4px}
+.suggest .opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;cursor:pointer;font-size:14px}
+.suggest .opt[aria-selected=true],.suggest .opt:hover{background:var(--panel-2)}
+.suggest .opt img{width:56px;aspect-ratio:16/9;object-fit:cover;border-radius:5px;flex:none}
+.suggest .opt .q{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suggest .opt .q b{color:var(--accent);font-weight:600}
+.suggest .opt .ic{width:16px;color:var(--faint);flex:none;text-align:center}
+.suggest .opt .sub{font-size:12px;color:var(--dim)}
+.suggest .opt .add{margin-left:auto}
+
+/* คิว */
+.badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:#fff;font:600 11px var(--f-mono);margin-left:4px;vertical-align:1px}
+.item .acts{display:flex;flex-direction:column;align-items:flex-end;gap:6px;align-self:stretch}
+.item .qadd{border:1px solid var(--line-2);background:none;color:var(--dim);font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.item .qadd:hover,.item:hover .qadd:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.item .qadd:hover{background:var(--accent);color:#fff}
+.item .qadd.in{background:none;color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent);font-weight:500}
+.qitem{display:grid;grid-template-columns:18px 88px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:2px;align-items:start;padding:8px;border-radius:12px}
+.qitem .n{grid-row:1/3;align-self:center}
+.qitem img{grid-row:1/3}
+.qitem:hover{background:var(--panel-2)}
+.qitem .n{font:600 12px var(--f-mono);color:var(--faint);text-align:center}
+.qitem img{width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:7px}
+.qitem .t{font-size:13.5px;font-weight:500;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qitem .s{font-size:11.5px;color:var(--dim)}
+.qitem .acts{display:flex;gap:2px;grid-column:3;margin-left:-6px}
+.qitem .acts button{width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--faint);padding:0;font-size:14px}
+.qitem .acts button:hover:not(:disabled){background:var(--panel-2);color:var(--fg)}
+.qitem .acts button:disabled{opacity:.3;cursor:default}
+.qitem .acts .rm:hover{color:var(--err)}
+.qhead{display:flex;align-items:center;justify-content:space-between;padding:6px 10px 8px;font-size:12.5px;color:var(--dim)}
+.qhead button{background:none;border:0;color:var(--faint);font-size:12.5px;padding:2px 6px;border-radius:6px}
+.qhead button:hover{color:var(--err)}
+.singer{display:flex;align-items:center;gap:8px;margin:0 12px 6px;padding:0 4px 0 12px;height:34px;border-radius:999px;background:rgb(var(--ink) / .05);border:1px solid var(--line);font-size:12.5px;color:var(--dim)}
+.singer:focus-within{border-color:var(--accent)}
+.singer input{flex:1;min-width:0;height:100%;background:none;border:0;outline:0;color:var(--fg);font-size:13.5px}
+.singer input::placeholder{color:var(--faint)}
+.qitem .who{color:var(--accent);font-weight:600}
+.nextcard{position:absolute;top:4%;left:3%;z-index:3;max-width:60%;padding:.7em 1.1em;border-radius:14px;background:rgba(10,8,16,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;font-size:14px;line-height:1.35;box-shadow:0 8px 30px rgba(0,0,0,.4);opacity:0;transform:translateY(-6px);transition:opacity .4s,transform .4s;pointer-events:none}
+.nextcard.in{opacity:1;transform:none}
+.nextcard small{display:block;font:600 .72em var(--f-body);letter-spacing:.06em;color:#ff8fb0;margin-bottom:.15em}
+.nextcard b{display:block;font:600 1.1em var(--f-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nextcard span{display:block;opacity:.8;font-size:.9em}
+body.big .nextcard{font-size:clamp(16px,1.6vw,28px);top:9%}
+.ch.guiding .name{color:var(--accent)}
+.upnext{margin:4px 0 0 62px;font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upnext b{color:var(--fg);font-weight:500}
+.transport .next{width:38px;height:38px}
+@media (max-width:900px){.upnext{margin-left:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="backdrop" id="backdrop" aria-hidden="true"></div>
+<div class="app">
+  <header>
+    <div class="brand"><img src="logo.svg" alt="" width="32" height="32"><span>Lamai <em>Karaoke</em></span></div>
+    <form class="search" id="searchForm">
+      <input id="q" type="search" role="combobox" aria-controls="suggest" aria-expanded="false" aria-autocomplete="list" placeholder="ค้นหาเพลงจาก YouTube หรือวางลิงก์…" autocomplete="off" aria-label="ค้นหาเพลง">
+      <div class="sbtns">
+        <button class="clear" type="button" id="qClear" aria-label="ล้างคำค้น" title="ล้างคำค้น">
+          <svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <button class="btn primary" type="submit">ค้นหา</button>
+      </div>
+      <div class="suggest" id="suggest" role="listbox" hidden></div>
+    </form>
+    <div class="link" id="link" data-state="bad">
+      <i aria-hidden="true"></i><span id="linkText">กำลังเชื่อมต่อ…</span>
+      <button class="mini" id="claimBtn" hidden>ใช้เครื่องนี้เป็นจอหลัก</button>
+    </div>
+    <button class="icon-btn" id="qrBtn" aria-label="QR สำหรับเปิดรีโมตบนมือถือ" title="สแกนเปิดรีโมตบนมือถือ">
+      <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm3 3h2v2h-2zm2-3h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3z"/></svg>
+    </button>
+    <button class="btn mode" id="modeBtn"></button>
+    <button class="icon-btn langbtn" id="langBtn" translate="no" aria-label="ภาษา / Sprache" title="ภาษา / Sprache: ไทย ↔ Deutsch"></button>
+    <button class="icon-btn" id="themeBtn" aria-label="สลับธีมสว่าง/มืด" title="สลับธีม"></button>
+  </header>
+  <div class="unlock" id="unlock" hidden role="button" tabindex="0">
+    <b>แตะที่ใดก็ได้เพื่อเปิดเสียง</b>
+    <span>รีโมตสั่งเล่นเพลงแล้ว แต่เบราว์เซอร์ต้องให้แตะหน้าจอนี้หนึ่งครั้งก่อนจะเล่นเสียงได้</span>
+  </div>
+
+  <aside>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabSearch" aria-selected="true">ผลการค้นหา</button>
+      <button role="tab" id="tabLib" aria-selected="false">คลังเพลง</button>
+      <button role="tab" id="tabQueue" aria-selected="false">คิว <span class="badge" id="qCount" hidden>0</span></button>
+    </div>
+    <label class="singer"><span>ผู้ร้อง</span><input id="singer" maxlength="24" autocomplete="off" placeholder="ใส่ชื่อ เพลงที่เลือกจะขึ้นชื่อนี้ในคิว" aria-label="ชื่อผู้ร้อง"></label>
+    <div class="list" id="results"><div class="empty">พิมพ์ชื่อเพลงหรือศิลปินด้านบน แล้วกดเลือกเพลงเพื่อเริ่มร้อง</div></div>
+    <div class="randsrc libview" id="libView" hidden role="group" aria-label="แสดงเพลงในคลัง">
+      <button data-v="all" aria-pressed="true">ทั้งหมด</button>
+      <button data-v="fav" aria-pressed="false">เพลงโปรด</button>
+      <button data-v="top" aria-pressed="false">ร้องบ่อย</button>
+      <button data-v="recent" aria-pressed="false">ร้องล่าสุด</button>
+    </div>
+    <div class="list" id="library" hidden></div>
+    <div class="randsrc" id="randSrc" hidden role="group" aria-label="เมื่อคิวหมด">
+      <span>เมื่อคิวหมด</span>
+      <button data-src="off" aria-pressed="false">หยุด</button>
+      <button data-src="lib" aria-pressed="false">คลัง</button>
+      <button data-src="fav" aria-pressed="false">เพลงโปรด</button>
+      <button data-src="mix" aria-pressed="false">คลัง + YouTube</button>
+    </div>
+    <div class="list" id="queueList" hidden></div>
+    <div class="foot" id="libFoot" hidden>
+      <span id="libUsage"></span>
+      <label class="limit">จำกัดที่
+        <select id="libLimit" aria-label="ขนาดคลังสูงสุด">
+          <option value="1">1 GB</option><option value="2">2 GB</option><option value="5">5 GB</option>
+          <option value="10">10 GB</option><option value="20">20 GB</option><option value="50">50 GB</option>
+          <option value="0">ไม่จำกัด</option>
+        </select>
+      </label>
+      <div class="usage-bar"><i id="libBar"></i></div>
+      <div class="hint" id="libHint" hidden>เกินเพดานแล้วจะลบเพลงที่ไม่ได้เปิดนานที่สุดเอง เปิดใหม่ได้เสมอ (รอแยกเสียงใหม่ ~6 วิ)</div>
+    </div>
+    <details class="model" id="modelBox" hidden>
+      <summary><span>โมเดลแยกเสียง</span><b id="modelName"></b><span class="st" id="modelSt"></span></summary>
+      <div class="mopts" id="modelOpts" role="radiogroup" aria-label="โมเดลแยกเสียง"></div>
+      <div class="hint" id="modelHint">ใช้กับเพลงที่เปิดต่อจากนี้ เพลงที่แยกด้วยโมเดลอื่นจะแยกใหม่ตอนเปิด (ดึงเสียงจาก YouTube ใหม่ด้วย)</div>
+    </details>
+    <button class="mini redo" id="redoBtn" hidden>แยกเพลงที่เล่นอยู่ใหม่ด้วยโมเดลที่เลือก</button>
+  </aside>
+
+  <dialog class="qr" id="qrDlg" aria-labelledby="qrTitle">
+    <h2 id="qrTitle">ใช้มือถือเป็นรีโมต</h2>
+    <div class="randsrc qrvia" id="qrVia" role="radiogroup" aria-label="วิธีเชื่อมต่อมือถือ">
+      <span>เชื่อมต่อผ่าน</span>
+      <button role="radio" data-v="tailscale" aria-checked="true">Tailscale</button>
+      <button role="radio" data-v="wifi" aria-checked="false">Wi-Fi บ้าน</button>
+    </div>
+    <p id="qrHint"></p>
+    <div class="codes" id="qrCodes"></div>
+    <button class="btn close" id="qrClose">ปิด</button>
+  </dialog>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  <main>
+    <div class="bigbar" id="bigBar">
+      <span id="bigTitle"></span>
+      <button class="btn" id="bigExit">ออกจากจอใหญ่ <kbd>Esc</kbd></button>
+    </div>
+    <div class="bigprog" aria-hidden="true"><i id="bigFill"></i></div>
+    <section class="stage">
+      <div class="vcol">
+        <div class="screenbox">
+          <div class="screen" id="screen">
+            <div id="yt"></div>
+            <video id="lv" muted playsinline preload="auto" hidden></video>
+            <div class="nextcard" id="nextCard" hidden></div>
+            <div class="cover" id="cover"><span>เลือกเพลงจากรายการเพลง<br>โปรแกรมจะแยกเสียงร้อง กลอง เบส กีตาร์ เปียโน ให้ปรับได้อิสระ</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="lyrics">
+        <div class="lyrics-head">
+          <b>เนื้อเพลง</b>
+          <span id="offsetLabel"></span>
+          <button id="wipeBtn" title="ไฮไลต์เนื้อที่กำลังร้อง: อัตโนมัติ = ทีละคำเมื่อจับจังหวะได้มั่นใจ ไม่งั้นทั้งบรรทัด"></button>
+          <button id="offMinus" title="เนื้อเพลงเร็วขึ้น 0.5 วินาที">−0.5s</button>
+          <button id="offPlus" title="เนื้อเพลงช้าลง 0.5 วินาที">+0.5s</button>
+          <button id="lyricsFind" title="ค้นหาเนื้อเพลงใหม่">ค้นหา</button>
+        </div>
+        <div class="lyrics-body" id="lyricsBody"><div class="lyrics-msg">เนื้อเพลงจะขึ้นตรงนี้เมื่อเลือกเพลง</div></div>
+      </div>
+    </section>
+
+    <section class="console">
+      <div class="nowinfo"><button class="favbtn" id="favBtn" aria-pressed="false" aria-label="เพลงโปรด" title="เพิ่มในเพลงโปรด"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.4-4.5-9.2-9.1C1.5 7.8 3.7 4.5 7.1 4.5c2 0 3.5 1.1 4.9 3 1.4-1.9 2.9-3 4.9-3 3.4 0 5.6 3.3 4.3 6.7-1.8 4.6-9.2 9.1-9.2 9.1z"/></svg></button><div class="nowtitle" id="nowTitle"></div><div class="nowsub" id="nowSub"></div></div>
+      <div class="transport">
+        <button class="play" id="play" disabled aria-label="เล่น">
+          <svg viewBox="0 0 24 24" id="playIcon"><path fill="currentColor" d="M7 4.5v15l13-7.5z"/></svg>
+        </button>
+        <span class="time" id="tCur">0:00</span>
+        <div class="seek" id="seek" aria-label="ตำแหน่งเพลง" role="slider" tabindex="0">
+          <div class="rail"><div class="ready" id="readyBar"></div><div class="fill" id="fill"></div></div>
+          <div class="knob" id="knob" style="left:0"></div>
+        </div>
+        <span class="time" id="tDur">0:00</span>
+        <button class="icon-btn next" id="nextBtn" disabled aria-label="เพลงถัดไปในคิว" title="เพลงถัดไปในคิว">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 5.5v13l9.5-6.5zM16 5h3v14h-3z"/></svg>
+        </button>
+        <button class="icon-btn toggle" id="randBtn" aria-pressed="false" aria-label="สุ่มเพลงเมื่อคิวหมด">
+          <svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 7h3.5c2 0 3.2 1 4.3 2.7l2.4 4.6C14.3 16 15.5 17 17.5 17H21M3 17h3.5c1.4 0 2.4-.5 3.2-1.4M14.3 8.4c.8-.9 1.8-1.4 3.2-1.4H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>
+        </button>
+        <button class="icon-btn" id="bigBtn" aria-label="จอใหญ่" title="จอใหญ่ (F)">
+          <svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+      <div class="upnext" id="upNext" hidden></div>
+      <div class="status" id="status"></div>
+      <div class="mix">
+        <div class="presets" id="presets"><b>พรีเซ็ต</b></div>
+        <div class="faders" id="faders"></div>
+        <div class="tune" id="tune">
+          <b>คีย์และจังหวะ</b>
+          <div class="row"><span>คีย์</span><button data-t="key" data-d="-1" aria-label="ลดคีย์ครึ่งเสียง">−</button><output id="keyVal" title="คลิกเพื่อกลับคีย์เดิม">0</output><button data-t="key" data-d="1" aria-label="เพิ่มคีย์ครึ่งเสียง">+</button></div>
+          <div class="row"><span>ความเร็ว</span><button data-t="rate" data-d="-1" aria-label="ช้าลง">−</button><output id="rateVal" title="คลิกเพื่อกลับความเร็วปกติ">1.00×</output><button data-t="rate" data-d="1" aria-label="เร็วขึ้น">+</button></div>
+          <button class="guide" id="guideBtn" aria-pressed="false" title="ใช้ไมค์ของเครื่องนี้ฟังว่ากำลังร้องอยู่ไหม ถ้าเงียบไปตอนที่เพลงมีเนื้อร้อง จะเปิดเสียงร้องต้นฉบับเบา ๆ ช่วย พอร้องต่อก็ปิดเอง">ไกด์อัตโนมัติ</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="i18n.js"></script>
+<script>
+const STEMS = [
+  {id:"vocals", name:"เสียงร้อง"}, {id:"chorus", name:"คอรัส"}, {id:"drums", name:"กลอง"}, {id:"bass", name:"เบส"},
+  {id:"guitar", name:"กีตาร์"}, {id:"piano", name:"เปียโน"}, {id:"other", name:"อื่น ๆ"},
+];
+// "คาราโอเกะ" ตัดแค่นักร้องหลัก เก็บคอรัส/เสียงประสานไว้ เหมือนแทร็กคาราโอเกะจริง
+const PRESETS = [
+  {name:"คาราโอเกะ", v:{vocals:0}},
+  {name:"ไม่มีเสียงร้อง", v:{vocals:0, chorus:0}},
+  {name:"ไกด์ร้อง", v:{vocals:25}},
+  {name:"ซ้อมกลอง", v:{drums:0}},
+  {name:"ซ้อมกีตาร์", v:{guitar:0}},
+  {name:"ซ้อมเบส", v:{bass:0}},
+  {name:"ต้นฉบับ", v:{}},
+];
+const $ = (id) => document.getElementById(id);
+const fmt = (s) => { s = Math.max(0, s|0); return `${(s/60)|0}:${String(s%60).padStart(2,"0")}`; };
+const store = {
+  get(k, d){ try { const v = localStorage.getItem("ks:"+k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v){ try { localStorage.setItem("ks:"+k, JSON.stringify(v)); } catch {} },
+};
+// โหมด: "player" = จอหลัก เล่นเสียงจริง / "remote" = รีโมต สั่งจอหลัก (ค่าเริ่มต้นบนมือถือ)
+// ลิงก์ .../#remote หรือ .../#player บังคับโหมดได้ (เช่น บุ๊กมาร์กไว้บนมือถือ)
+const MODE = ["#remote", "#player"].includes(location.hash) ? location.hash.slice(1)
+  : store.get("mode", matchMedia("(pointer: coarse)").matches ? "remote" : "player");
+const REMOTE = MODE === "remote";
+document.body.classList.toggle("remote", REMOTE);
+
+async function api(path, opts){
+  const r = await fetch(path, opts);
+  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch {} throw new Error(m); }
+  return r.json();
+}
+
+/* ------------------------------------------------------------ mixer state */
+const mix = store.get("mix", null) || {
+  levels: Object.fromEntries(STEMS.map(s => [s.id, 100])), mute: {}, solo: {}, master: 100,
+};
+for (const s of STEMS) if (!Number.isFinite(mix.levels[s.id])) mix.levels[s.id] = 100;  // ช่องใหม่ (คอรัส) ที่ค่าเดิมยังไม่มี
+let ctx = null, masterGain = null;
+const gains = {}, analysers = {};
+// ปรับคีย์/ความเร็ว: tune.key = ครึ่งเสียง (-6..+6), tune.rate = ความเร็ว (0.8..1.2)
+// ความเร็ว = playbackRate ของทุกช่อง (เสียงสูงต่ำตามไปด้วย) แล้วตัวปรับคีย์ดึงระดับเสียงกลับ/ไปคีย์ที่ต้องการ
+// กลองไม่มีระดับเสียง: แยกไปอีกตัว ไม่ต้องเลื่อนคีย์ (เสียงกลองไม่เพี้ยนตอนเปลี่ยนคีย์)
+const tune = {key: 0, rate: 1};
+const shifters = {tonal: null, drums: null};
+const PV_LAT = 1536 / 44100;  // ตัวปรับคีย์หน่วงเสียงไว้เท่านี้เสมอ (ภาพ/เนื้อเพลงต้องหน่วงตาม)
+let pvOn = false;
+function shiftRatios(){ return {tonal: 2 ** (tune.key / 12) / tune.rate, drums: 1 / tune.rate}; }
+function applyTune(){
+  const r = shiftRatios();
+  for (const k of ["tonal", "drums"]) shifters[k]?.port.postMessage({ratio: r[k]});
+}
+
+function ensureAudio(){
+  if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
+  // iPhone: ให้เสียงออกแม้เปิดสวิตช์ปิดเสียงไว้ (Safari/WebKit 17+)
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
+  ctx = new AudioContext({sampleRate: 44100, latencyHint: "playback"});
+  masterGain = ctx.createGain();
+  masterGain.connect(ctx.destination);
+  const bus = {tonal: ctx.createGain(), drums: ctx.createGain()};
+  for (const b of Object.values(bus)) b.connect(masterGain);
+  ctx.audioWorklet?.addModule("pitch-worklet.js").then(() => {
+    for (const k of ["tonal", "drums"]) {
+      const n = new AudioWorkletNode(ctx, "pitch-shifter", {numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
+                                                               channelCount: 2, channelCountMode: "explicit",
+                                                               processorOptions: {ratio: shiftRatios()[k]}});
+      bus[k].disconnect(); bus[k].connect(n); n.connect(masterGain);
+      shifters[k] = n;
+    }
+    pvOn = true; applyTune();
+    if (player.playing) video.sync(true);
+  }).catch((e) => console.warn("ปรับคีย์ไม่ได้", e));
+  for (const s of STEMS) {
+    gains[s.id] = ctx.createGain();
+    gains[s.id].connect(s.id === "drums" ? bus.drums : bus.tonal);
+    analysers[s.id] = ctx.createAnalyser();
+    analysers[s.id].fftSize = 1024;
+  }
+  applyMix(true);
+  requestAnimationFrame(meterLoop);
+}
+function effective(id){
+  const anySolo = STEMS.some(s => mix.solo[s.id]);
+  if (anySolo) return mix.solo[id] ? mix.levels[id] : 0;
+  return mix.mute[id] ? 0 : mix.levels[id];
+}
+function applyMix(instant, {send = true} = {}){
+  if (REMOTE && send) sendMix();
+  else pushStateSoon();
+  for (const s of STEMS) {
+    const v = s.id === "vocals" ? vocalsGain() : effective(s.id) / 100;
+    const el = document.querySelector(`.ch[data-id=${s.id}]`);
+    if (el) el.classList.toggle("off", v === 0);
+    if (!ctx) continue;
+    if (instant) gains[s.id].gain.value = v; else gains[s.id].gain.setTargetAtTime(v, ctx.currentTime, 0.015);
+  }
+  if (ctx) masterGain.gain.setTargetAtTime(mix.master / 100, ctx.currentTime, 0.015);
+  store.set("mix", mix);
+  document.querySelectorAll("#presets button").forEach((b, i) => b.classList.toggle("on", presetMatches(PRESETS[i])));
+}
+function presetMatches(p){
+  return STEMS.every(s => mix.levels[s.id] === (p.v[s.id] ?? 100) && !mix.mute[s.id] && !mix.solo[s.id]);
+}
+
+function buildMixer(){
+  const P = $("presets");
+  for (const p of PRESETS) {
+    const b = document.createElement("button");
+    b.textContent = p.name;
+    b.onclick = () => {
+      for (const s of STEMS) { mix.levels[s.id] = p.v[s.id] ?? 100; mix.mute[s.id] = false; mix.solo[s.id] = false; }
+      syncFaders(); applyMix();
+    };
+    P.appendChild(b);
+  }
+  const F = $("faders");
+  const mk = (id, name, color, master) => {
+    const el = document.createElement("div");
+    el.className = "ch" + (master ? " master" : "");
+    el.dataset.id = id;
+    el.style.setProperty("--c", color);
+    el.innerHTML = `<div class="name">${name}</div>
+      <div class="fwrap"><input type="range" min="0" max="150" step="1" id="f-${id}" aria-label="ระดับ${name}">
+      ${master ? "" : '<div class="meter"><i></i></div>'}</div>
+      <div class="val"></div>
+      ${master ? '<div class="unity">ทั้งหมด</div>' : '<div class="ms"><button class="m" title="ปิดเสียง">M</button><button class="s" title="ฟังอย่างเดียว">S</button></div>'}`;
+    const input = el.querySelector("input");
+    input.oninput = () => {
+      const v = +input.value;
+      if (master) mix.master = v; else mix.levels[id] = v;
+      syncFaders(); applyMix();
+    };
+    input.ondblclick = () => { if (master) mix.master = 100; else mix.levels[id] = 100; syncFaders(); applyMix(); };
+    touchFader(el.querySelector(".fwrap"), input);
+    if (!master) {
+      el.querySelector(".m").onclick = () => { mix.mute[id] = !mix.mute[id]; syncFaders(); applyMix(); };
+      el.querySelector(".s").onclick = () => { mix.solo[id] = !mix.solo[id]; syncFaders(); applyMix(); };
+    }
+    F.appendChild(el);
+  };
+  for (const s of STEMS) mk(s.id, s.name, `var(--${s.id})`, false);
+  mk("master", "มาสเตอร์", "var(--fg)", true);
+  syncFaders(); applyMix(true, {send: false});
+}
+// นิ้วบนเฟดเดอร์: ลากขึ้น/ลง = ปรับระดับ (หน้าไม่เลื่อนตาม), ปัดซ้าย/ขวา = เลื่อนแถวเฟดเดอร์ตามปกติ
+// ปรับจากระยะที่ลาก ไม่กระโดดไปตรงจุดที่แตะ แตะโดนเฉย ๆ ตอนเลื่อนหน้าเลยไม่ทำให้เสียงเปลี่ยน
+// (ช่องเลื่อนของเบราว์เซอร์รับนิ้วไม่ได้ ดู CSS pointer:coarse) ส่วนเมาส์/คีย์บอร์ดใช้ช่องเลื่อนตามเดิม
+function touchFader(wrap, input){
+  let t = null;
+  wrap.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) { t = null; return; }
+    const p = e.touches[0];
+    t = {x: p.clientX, y: p.clientY, v: +input.value, h: input.getBoundingClientRect().height || 100, axis: null};
+  }, {passive: true});
+  wrap.addEventListener("touchmove", (e) => {
+    if (!t) return;
+    const p = e.touches[0], dx = p.clientX - t.x, dy = p.clientY - t.y;
+    if (!t.axis) {
+      if (Math.hypot(dx, dy) < 6) { e.preventDefault(); return; }
+      t.axis = Math.abs(dy) >= Math.abs(dx) ? "y" : "x";
+    }
+    if (t.axis === "x") return;  // ปล่อยให้แถวเฟดเดอร์เลื่อนข้าง
+    e.preventDefault();
+    const max = +input.max, v = Math.round(Math.max(0, Math.min(max, t.v - dy / t.h * max)));
+    if (v !== +input.value) { input.value = v; input.oninput(); }
+  }, {passive: false});
+  const end = () => { t = null; };
+  wrap.addEventListener("touchend", end);
+  wrap.addEventListener("touchcancel", end);
+}
+function syncFaders(){
+  for (const s of STEMS) {
+    const el = document.querySelector(`.ch[data-id=${s.id}]`);
+    el.querySelector("input").value = mix.levels[s.id];
+    el.querySelector(".val").textContent = mix.levels[s.id] + "%";
+    el.style.setProperty("--v", (mix.levels[s.id] / 1.5).toFixed(1) + "%");
+    el.querySelector(".m").classList.toggle("on", !!mix.mute[s.id]);
+    el.querySelector(".s").classList.toggle("on", !!mix.solo[s.id]);
+  }
+  const m = document.querySelector(".ch[data-id=master]");
+  m.querySelector("input").value = mix.master;
+  m.querySelector(".val").textContent = mix.master + "%";
+  m.style.setProperty("--v", (mix.master / 1.5).toFixed(1) + "%");
+}
+const meterBuf = new Float32Array(1024);
+function meterLoop(){
+  for (const s of STEMS) {
+    const a = analysers[s.id]; if (!a) continue;
+    a.getFloatTimeDomainData(meterBuf);
+    let sum = 0; for (let i = 0; i < meterBuf.length; i++) sum += meterBuf[i] * meterBuf[i];
+    const db = 20 * Math.log10(Math.sqrt(sum / meterBuf.length) + 1e-9);
+    const pct = Math.max(0, Math.min(100, (db + 54) / 54 * 100));
+    const el = document.querySelector(`.ch[data-id=${s.id}] .meter i`);
+    if (el) el.style.height = (player.playing ? pct : 0) + "%";
+  }
+  requestAnimationFrame(meterLoop);
+}
+
+/* ------------------------------------------------------------ คีย์ / ความเร็ว */
+const TUNE_KEY = 6, TUNE_RATE = [0.8, 1.2];
+let lastTuneSent = 0;
+const keyText = (k) => k ? (k > 0 ? "+" : "−") + Math.abs(k) : "0";
+function setTune(t){
+  const key = Math.max(-TUNE_KEY, Math.min(TUNE_KEY, Math.round(t.key ?? tune.key)));
+  const rate = Math.max(TUNE_RATE[0], Math.min(TUNE_RATE[1], Math.round((t.rate ?? tune.rate) * 20) / 20));
+  if (REMOTE) {
+    lastTuneSent = performance.now();
+    tune.key = key; tune.rate = rate; renderTune();
+    remoteCmd("tune", {key, rate});
+    return;
+  }
+  const at = player.pos(), rateChanged = rate !== tune.rate;
+  tune.key = key; tune.rate = rate;
+  applyTune();
+  // แหล่งเสียงที่ตั้งเวลาไว้แล้วต้องตั้งใหม่ตามความเร็วใหม่
+  if (rateChanged) { if (player.playing) play(at); else video.sync(true); }
+  if (player.song) {  // จำคีย์ของแต่ละเพลงไว้ เปิดเพลงนี้ครั้งหน้าใช้คีย์เดิม
+    const ks = store.get("keys", {});
+    if (key) ks[player.song.id] = key; else delete ks[player.song.id];
+    store.set("keys", ks);
+  }
+  renderTune(); pushStateSoon();
+}
+function renderTune(){
+  const k = $("keyVal"), r = $("rateVal");
+  k.textContent = keyText(tune.key); k.classList.toggle("mod", !!tune.key);
+  r.textContent = tune.rate.toFixed(2) + "×"; r.classList.toggle("mod", tune.rate !== 1);
+  document.querySelector('#tune [data-t=key][data-d="-1"]').disabled = tune.key <= -TUNE_KEY;
+  document.querySelector('#tune [data-t=key][data-d="1"]').disabled = tune.key >= TUNE_KEY;
+  document.querySelector('#tune [data-t=rate][data-d="-1"]').disabled = tune.rate <= TUNE_RATE[0];
+  document.querySelector('#tune [data-t=rate][data-d="1"]').disabled = tune.rate >= TUNE_RATE[1];
+  const g = $("guideBtn"), gs = REMOTE ? hub.state?.guide || {} : {on: guide.on, active: guide.active};
+  g.setAttribute("aria-pressed", !!gs.on);
+  g.classList.toggle("helping", !!gs.active);
+  g.textContent = !gs.on ? "ไกด์อัตโนมัติ: ปิด" : gs.active ? "กำลังเปิดเสียงร้องช่วย" : "ไกด์อัตโนมัติ: ฟังอยู่";
+}
+$("tune").onclick = (e) => {
+  const b = e.target.closest("button[data-t]");
+  if (b) { const d = +b.dataset.d; setTune(b.dataset.t === "key" ? {key: tune.key + d} : {rate: tune.rate + d * 0.05}); }
+};
+$("keyVal").onclick = () => setTune({key: 0});
+$("rateVal").onclick = () => setTune({rate: 1});
+$("guideBtn").onclick = () => setGuide(!(REMOTE ? hub.state?.guide?.on : guide.on));
+
+/* ------------------------------------------------------------ ไกด์อัตโนมัติ */
+// ฟังไมค์ของเครื่องจอหลัก: ช่วงที่เพลงมีเสียงร้องแต่คนร้องเงียบไปเกิน 1.5 วิ = ลืมเนื้อ/ร้องไม่ทัน
+// -> เปิดเสียงร้องต้นฉบับขึ้นมาเบา ๆ (GUIDE_LEVEL) จนกว่าจะได้ยินคนร้องอีก
+// ไมค์ได้ยินเพลงจากลำโพงด้วย จึงเทียบกับระดับพื้นของห้องที่ปรับตามเองตลอด (ลงเร็ว ขึ้นช้า)
+const GUIDE_LEVEL = 0.4;
+const guide = {on: false, active: false, stream: null, an: null, buf: new Float32Array(2048), floor: -50, miss: 0, lastVoice: 0};
+function vocalsGain(){
+  const v = effective("vocals") / 100;
+  return guide.active && !STEMS.some(s => mix.solo[s.id]) ? Math.max(v, GUIDE_LEVEL) : v;
+}
+function rmsDb(an, buf){
+  an.getFloatTimeDomainData(buf);
+  let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+  return 20 * Math.log10(Math.sqrt(sum / buf.length) + 1e-9);
+}
+async function setGuide(on){
+  if (REMOTE) { remoteCmd("guide", {on}); return; }
+  if (on && !guide.an) {
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error(), {name: "NotSupportedError"});
+      ensureAudio();
+      const ms = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: false, autoGainControl: false}});
+      const src = ctx.createMediaStreamSource(ms);
+      const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 180;  // ช่วงเสียงคน
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3500;
+      const an = ctx.createAnalyser(); an.fftSize = 2048;
+      src.connect(hp); hp.connect(lp); lp.connect(an);
+      Object.assign(guide, {stream: ms, an, floor: -50, miss: 0, lastVoice: performance.now()});
+    } catch (e) {
+      toast(e.name === "NotAllowedError" ? "ไม่ได้รับอนุญาตให้ใช้ไมค์ เปิดได้ที่ System Settings › Privacy & Security › Microphone"
+          : e.name === "NotFoundError" ? "ไม่พบไมค์ในเครื่องนี้" : "เปิดไมค์ไม่ได้ในเบราว์เซอร์นี้");
+      on = false;
+    }
+  }
+  if (!on && guide.stream) { guide.stream.getTracks().forEach(t => t.stop()); guide.stream = null; guide.an = null; }
+  if (on && !guide.on) toast("เปิดไกด์อัตโนมัติ: ถ้าเงียบไปตอนที่เพลงมีเนื้อร้อง จะเปิดเสียงร้องต้นฉบับช่วย");
+  guide.on = on; guide.active = false; store.set("guide", on);
+  applyMix(); renderTune(); pushStateSoon();
+}
+function guideTick(){
+  if (REMOTE) return;
+  const was = guide.active;
+  if (!guide.on || !guide.an || !player.playing) guide.active = false;
+  else {
+    const now = performance.now(), db = rmsDb(guide.an, guide.buf);
+    guide.floor += (db - guide.floor) * (db < guide.floor ? 0.25 : 0.003);
+    const voice = db > guide.floor + (guide.active ? 10 : 7);
+    if (voice) guide.lastVoice = now;
+    const orig = analysers.vocals && rmsDb(analysers.vocals, meterBuf) > -40;  // ต้นฉบับกำลังร้องอยู่
+    if (voice) { guide.miss = 0; guide.active = false; }
+    else if (orig) guide.miss += 0.1;
+    else if (now - guide.lastVoice > 8000) guide.miss = Math.min(guide.miss, 1.5);  // ช่วงดนตรีล้วน: ค้างสถานะไว้
+    if (guide.miss >= 1.5) guide.active = true;
+  }
+  if (guide.active !== was) {
+    // เปิดช้า ๆ ไม่ให้ตกใจ ปิดเร็ว ๆ ให้ได้ยินเสียงตัวเอง
+    if (ctx) gains.vocals.gain.setTargetAtTime(vocalsGain(), ctx.currentTime, guide.active ? 0.35 : 0.08);
+    document.querySelector(".ch[data-id=vocals]")?.classList.toggle("guiding", guide.active);
+    renderTune(); pushStateSoon();
+  }
+}
+setInterval(guideTick, 100);
+
+/* ------------------------------------------------------------ player engine */
+// เพลงถูกแยกเป็นช่วง ๆ ละ chunk_sec วินาที; ตั้งเวลาเล่นแต่ละช่วงต่อกันแบบ sample-accurate
+const player = {
+  song: null, playing: false, waiting: false, startCtx: 0, startPos: 0, pausedPos: 0,
+  decoded: new Map(), loading: new Map(), scheduled: new Map(),
+  pos(){
+    if (REMOTE) {  // รีโมต: คำนวณตำแหน่งจากสถานะล่าสุดของจอหลัก
+      const st = hub.state;
+      if (!st || !st.song) return 0;
+      return st.playing ? Math.min(st.song.duration || 1e9, st.pos + (performance.now() - hub.at) / 1000 * (st.rate || 1)) : st.pos;
+    }
+    return this.playing ? Math.max(0, this.startPos + (ctx.currentTime - this.startCtx) * tune.rate) : this.pausedPos;
+  },
+  // ตำแหน่งที่ "ได้ยิน" อยู่ (หักเวลาที่ตัวปรับคีย์หน่วงไว้) ใช้กับภาพและเนื้อเพลง
+  heard(){
+    const p = this.pos();
+    return !REMOTE && this.playing && pvOn ? Math.max(0, p - PV_LAT * tune.rate) : p;
+  },
+};
+
+// ช่วงที่โหลดไม่สำเร็จ: รอนานขึ้นเรื่อย ๆ ก่อนลองใหม่ (0.5, 1, 2, 4 ... สูงสุด 10 วิ)
+const failures = new Map();
+let lastRecover = 0;
+async function recoverSong(id){
+  // ไฟล์หายจากเซิร์ฟเวอร์ (ถูกลบ/ล้างคลัง) -> สั่งเตรียมเพลงใหม่ แล้วรอช่วงที่หายกลับมา
+  if (performance.now() - lastRecover < 5000) return;
+  lastRecover = performance.now();
+  try {
+    const st = await api(`/api/songs/${id}/prepare`, {method: "POST"});
+    if (player.song?.id !== id) return;
+    failures.clear();
+    applyStatus(st);
+    clearTimeout(pollTimer);
+    if (!["done","error"].includes(st.stage)) poll();
+  } catch {}
+}
+function ensureLoad(i){
+  const s = player.song;
+  if (!s || i < 0 || i >= s.n_chunks || !s.ready.has(i)) return null;
+  if (player.decoded.has(i)) return Promise.resolve(player.decoded.get(i));
+  if (player.loading.has(i)) return player.loading.get(i);
+  const fail = failures.get(i);
+  if (fail && performance.now() < fail.until) return null;
+  const id = s.id;
+  const p = Promise.all(STEMS.map(st =>
+      // ?v= กันเบราว์เซอร์ใช้ไฟล์เก่าในแคช หลังเพลงถูกแยกใหม่ด้วยวิธีใหม่
+      fetch(`/api/songs/${id}/chunks/${i}/${st.id}.flac?v=${encodeURIComponent(s.pipeline || "")}`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then(buf => ctx.decodeAudioData(buf))))
+    .then(bufs => {
+      const o = Object.fromEntries(STEMS.map((st, k) => [st.id, bufs[k]]));
+      if (player.song && player.song.id === id) {
+        player.decoded.set(i, o);
+        failures.delete(i);
+        if (player.loadError) { player.loadError = false; renderStatus(); }
+      }
+      return o;
+    })
+    .catch(err => {
+      if (player.song?.id !== id) return null;
+      const n = (failures.get(i)?.n || 0) + 1;
+      failures.set(i, {n, until: performance.now() + Math.min(10000, 250 * 2 ** n)});
+      player.loadError = true; renderStatus();
+      if (err.message === "404") recoverSong(id);
+      return null;
+    })
+    .finally(() => player.loading.delete(i));
+  player.loading.set(i, p);
+  return p;
+}
+
+function stopSources(){
+  for (const srcs of player.scheduled.values()) for (const n of srcs) { try { n.stop(); } catch {} n.disconnect(); }
+  player.scheduled.clear();
+}
+function play(at){
+  if (!player.song) return;
+  ensureAudio();
+  stopSources();
+  player.startPos = Math.max(0, Math.min(at, player.song.duration - 0.05));
+  player.startCtx = ctx.currentTime + 0.06;
+  player.playing = true; player.waiting = false;
+  tick(); updatePlayIcon(); video.sync(true);
+}
+function pause(){
+  autoplay = false;  // ผู้ใช้สั่งหยุดแล้ว ห้ามเล่นเองตอนช่วงแรกพร้อม
+  if (!player.playing && !player.waiting) { updatePlayIcon(); return; }
+  player.pausedPos = player.playing ? player.pos() : player.pausedPos;
+  player.playing = false; player.waiting = false;
+  stopSources(); updatePlayIcon(); video.sync(true);
+}
+function seek(t){
+  t = Math.max(0, Math.min(t, (player.song?.duration || 0) - 0.05));
+  if (REMOTE) {
+    remoteCmd("seek", {t});
+    if (hub.state) { hub.state.pos = t; hub.at = performance.now(); }
+    drawProgress();
+    return;
+  }
+  if (player.playing || player.waiting) play(t); else { player.pausedPos = t; video.sync(true); }
+  drawProgress();
+}
+function tick(){
+  const s = player.song;
+  if (!s || REMOTE) return;
+  if (player.waiting) {
+    const i = Math.max(0, Math.floor(player.pausedPos / s.chunk_sec));
+    if (player.decoded.has(i)) play(player.pausedPos); else ensureLoad(i);
+    return;
+  }
+  if (!player.playing) return;
+  const p = player.pos();
+  if (p >= s.duration - 0.02) { pause(); player.pausedPos = 0; drawProgress(); if (queue.items.length || queue.random) playNext(); return; }
+  const cur = Math.max(0, Math.floor(p / s.chunk_sec));
+  for (let i = cur; i <= Math.min(s.n_chunks - 1, cur + 1); i++) {
+    if (player.scheduled.has(i)) continue;
+    let when = player.startCtx + (i * s.chunk_sec - player.startPos) / tune.rate;
+    const bufs = player.decoded.get(i);
+    if (!bufs) {
+      ensureLoad(i);
+      if (i === cur || when <= ctx.currentTime + 0.05) {
+        // ช่วงนี้ยังไม่พร้อม: หยุดรอ แล้วเล่นต่อจากตรงนี้เมื่อพร้อม
+        player.pausedPos = Math.max(0, p, i * s.chunk_sec);
+        player.playing = false; player.waiting = true;
+        stopSources(); updatePlayIcon(); video.sync(true);
+        return;
+      }
+      continue;
+    }
+    let offset = 0;
+    if (when < ctx.currentTime) { offset = (ctx.currentTime - when) * tune.rate; when = ctx.currentTime; }
+    const srcs = [];
+    for (const st of STEMS) {
+      const n = ctx.createBufferSource();
+      n.buffer = bufs[st.id];
+      n.playbackRate.value = tune.rate;
+      n.connect(gains[st.id]);
+      n.connect(analysers[st.id]);
+      if (offset < n.buffer.duration) n.start(when, offset);
+      srcs.push(n);
+    }
+    player.scheduled.set(i, srcs);
+  }
+  // เตรียมล่วงหน้า 3 ช่วง, ทิ้งช่วงที่ผ่านไปแล้ว
+  for (let i = cur; i <= cur + 3; i++) ensureLoad(i);
+  for (const k of [...player.decoded.keys()]) if (k < cur - 1 || k > cur + 4) player.decoded.delete(k);
+  for (const k of [...player.scheduled.keys()]) if (k < cur - 1) player.scheduled.delete(k);
+}
+setInterval(() => { tick(); drawProgress(); lyricsTick(); nextCardTick(); markSung(); }, 100);  // lyricsTick สำรองเผื่อเบราว์เซอร์ลดความถี่ rAF
+// เนื้อเพลงอัปเดตทุกเฟรม ให้การย้อมสีลื่น
+requestAnimationFrame(function lyricLoop(){ lyricsTick(); requestAnimationFrame(lyricLoop); });
+
+// การ์ดบนวิดีโอ: ต้นเพลงบอกว่าใครร้อง, 20 วิสุดท้ายบอกเพลงถัดไปและคนร้อง ให้คนต่อไปเตรียมตัว
+function nextCardTick(){
+  if (REMOTE) return;
+  const el = $("nextCard"), s = player.song, m = player.meta || {};
+  let html = "";
+  if (s?.duration && (player.playing || player.waiting)) {
+    const p = player.pos(), left = s.duration - p, nx = queue.items[0] || queue.randomNext;
+    if (nx && left <= 20 && left > 0.3) html = `<small>ต่อไป</small><b>${esc(nx.singer || nx.title)}</b>${nx.singer ? `<span>${esc(nx.title)}</span>` : ""}`;
+    else if (m.singer && p < 8) html = `<small>ถึงคิว</small><b>${esc(String(m.singer).slice(0, 24))}</b><span>${esc(m.title || "")}</span>`;
+  }
+  if (html === nextCardTick.html) return;
+  nextCardTick.html = html;
+  clearTimeout(nextCardTick.t);
+  if (html) { el.innerHTML = html; el.hidden = false; void el.offsetWidth; el.classList.add("in"); }
+  else { el.classList.remove("in"); nextCardTick.t = setTimeout(() => { el.hidden = true; }, 400); }
+}
+// ฟังจริงเกินครึ่งเพลง (หรือ 60 วิ) = นับว่าร้องเพลงนี้หนึ่งครั้ง (ใช้กับ "ร้องบ่อย" / "ร้องล่าสุด")
+// นับเวลาที่เล่นจริง ไม่ใช่ตำแหน่ง: กดข้ามไปท้ายเพลงไม่นับ
+function markSung(){
+  const s = player.song;
+  if (REMOTE || !s?.duration || !player.playing || player.sungFor === s.id) return;
+  player.heardSec = (player.heardSec || 0) + 0.1 * tune.rate;
+  if (player.heardSec < Math.min(60, s.duration * 0.5)) return;
+  player.sungFor = s.id;
+  fetch(`/api/songs/${s.id}/sung`, {method: "POST"}).then(() => { if (!$("library").hidden) refreshLibrary(); }).catch(() => {});
+}
+
+function updatePlayIcon(){
+  const on = player.playing || player.waiting || autoplay;
+  $("playIcon").innerHTML = on
+    ? '<path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"/>'
+    : '<path fill="currentColor" d="M7 4.5v15l13-7.5z"/>';
+  $("play").setAttribute("aria-label", on ? "หยุดชั่วคราว" : "เล่น");
+  renderStatus();
+  pushStateSoon();
+}
+function togglePlay(){
+  if (!player.song) return;
+  if (REMOTE) { remoteCmd("toggle"); return; }
+  ensureAudio();
+  if (player.playing || player.waiting || autoplay) pause();
+  else if (player.song.ready.size) play(player.pausedPos);
+}
+$("play").onclick = togglePlay;
+
+function drawProgress(){
+  const s = player.song;
+  const d = s?.duration || 0;
+  const p = s ? player.pos() : 0;
+  const pct = d ? (p / d) * 100 : 0;
+  $("fill").style.width = pct + "%";
+  $("knob").style.left = pct + "%";
+  $("bigFill").style.width = pct + "%";
+  $("tCur").textContent = fmt(p);
+  $("tDur").textContent = fmt(d);
+}
+function drawReady(){
+  const s = player.song;
+  if (!s || !s.n_chunks) { $("readyBar").style.background = "none"; return; }
+  const n = s.n_chunks, stops = [];
+  for (let i = 0; i < n; i++) {
+    const c = s.ready.has(i) ? "color-mix(in srgb, var(--fg) 28%, transparent)" : "transparent";
+    stops.push(`${c} ${(i / n * 100).toFixed(3)}%`, `${c} ${((i + 1) / n * 100).toFixed(3)}%`);
+  }
+  $("readyBar").style.background = `linear-gradient(90deg, ${stops.join(",")})`;
+}
+(function seekBar(){
+  const el = $("seek");
+  const at = (e) => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+  let drag = false;
+  el.addEventListener("pointerdown", (e) => { if (!player.song) return; drag = true; el.setPointerCapture(e.pointerId); });
+  el.addEventListener("pointerup", (e) => { if (!drag) return; drag = false; seek(at(e) * player.song.duration); });
+  el.addEventListener("keydown", (e) => {
+    if (!player.song) return;
+    if (e.key === "ArrowRight") { seek(player.pos() + 5); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { seek(player.pos() - 5); e.preventDefault(); }
+  });
+})();
+// Space = เล่น/หยุด ทุกที่ ยกเว้นช่องพิมพ์ข้อความ (slider ใช้ได้)
+const typing = (el) => el.matches("textarea, input:not([type=range]):not([type=button])");
+document.addEventListener("keydown", (e) => {
+  if (e.code !== "Space" || typing(e.target)) return;
+  e.preventDefault();
+  if (!e.repeat) togglePlay();
+});
+// F = จอใหญ่, Esc = ออก (กรณีเบราว์เซอร์ไม่ได้เข้าเต็มจอจริง เช่น iPad)
+document.addEventListener("keydown", (e) => {
+  if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey || REMOTE) return;
+  if (e.key === "f" || e.key === "F") setBig(!document.body.classList.contains("big"));
+  else if (e.key === "Escape" && document.body.classList.contains("big")) setBig(false);
+});
+// กันไม่ให้ปุ่มที่โฟกัสอยู่ถูกกดซ้ำจาก Space ตอนปล่อยปุ่ม (ทำให้หยุดแล้วเล่นต่อทันที)
+document.addEventListener("keyup", (e) => {
+  if (e.code === "Space" && !typing(e.target)) e.preventDefault();
+});
+
+/* ------------------------------------------------------------ status */
+let lastStatus = null;
+const model = {info: null, timer: null};  // โมเดลแยกเสียงที่เลือกอยู่ (จาก /api/model)
+function renderStatus(){
+  const s = lastStatus, el = $("status");
+  if (notice.text) { el.innerHTML = `<span class="warn">${esc(notice.text)}</span>`; return; }
+  if (!s) { el.innerHTML = ""; return; }
+  const parts = [];
+  const stageText = {
+    queued: "เข้าคิว…", downloading: "กำลังดึงเสียงจาก YouTube…",
+    separating: `กำลังแยกเสียงด้วย AI ${s.ready.length}/${s.n_chunks} ช่วง`,
+    done: "", error: "ผิดพลาด",  // แยกครบแล้วไม่ต้องบอกค้างไว้
+  }[s.stage];
+  if (s.stage === "error") parts.push(`<span class="err">${esc(s.error || "เตรียมเพลงไม่สำเร็จ")}</span>`);
+  else if (stageText) parts.push(stageText);
+  if (player.loadError) parts.push('<span class="warn">โหลดเสียงไม่สำเร็จ กำลังลองใหม่… (เช็กอินเทอร์เน็ต/Tailscale)</span>');
+  else if (player.waiting) parts.push('<span class="warn">รอช่วงถัดไป…</span>');
+  if (s.speed && s.stage === "separating") parts.push(`เร็วกว่าเวลาจริง ${s.speed.toFixed(1)}×`);
+  if (s.model_error) parts.push(`<span class="err">${esc(s.model_error)}</span>`);
+  if (REMOTE && hub.state?.needsTap) parts.push('<span class="warn">จอหลักต้องแตะหน้าจอหนึ่งครั้งเพื่อเปิดเสียง</span>');
+  el.innerHTML = parts.join("<span aria-hidden=true>·</span>");
+  const ch = document.querySelector(".ch[data-id=chorus]");
+  if (ch) ch.hidden = s.has_chorus === false;  // โมเดลที่ใช้ไม่ได้แยกคอรัส: ไม่ต้องมีช่องเปล่า
+  const mi = model.info || s.model, ps = mi?.profiles || [];
+  const prof = ps.find(p => p.pipeline === s.pipeline) || ps.find(p => p.id === mi?.current);
+  if (mi && !mi.loading && !mi.error) $("modelSt").textContent = `${s.device === "mps" ? "GPU" : "CPU"}${s.speed ? " · " + s.speed.toFixed(1) + "×" : ""}`;
+}
+
+/* ------------------------------------------------------------ model picker */
+function renderModel(mi){
+  if (!mi) return;
+  model.info = mi;
+  $("modelOpts").innerHTML = mi.profiles.map(p => `<button class="mopt" role="radio" data-id="${p.id}" aria-checked="${p.id === mi.current}">
+      <i aria-hidden="true"></i><b>${esc(p.name)}</b><span class="sp">~${p.speed}× เวลาจริง</span><small>${esc(p.desc)}</small></button>`).join("");
+  $("modelOpts").querySelectorAll(".mopt").forEach(b => b.onclick = () => chooseModel(b.dataset.id));
+  $("modelName").textContent = mi.profiles.find(p => p.id === mi.current)?.name || "";
+  const st = $("modelSt");
+  st.className = "st" + (mi.error ? " err" : mi.loading ? " busy" : "");
+  st.textContent = mi.error ? "โหลดไม่สำเร็จ" : mi.loading ? "กำลังโหลด…"
+    : lastStatus?.device ? `${lastStatus.device === "mps" ? "GPU" : "CPU"}${lastStatus.speed ? " · " + lastStatus.speed.toFixed(1) + "×" : ""}` : "";
+  if (mi.error) $("modelHint").textContent = mi.error;
+  // เพลงที่เปิดอยู่แยกด้วยโมเดลอื่น: เสนอให้แยกใหม่
+  const cur = lastStatus;
+  $("redoBtn").hidden = $("modelBox").hidden || !(cur?.meta?.id && cur.stage === "done" && cur.pipeline !== mi.pipeline);
+  clearTimeout(model.timer);
+  if (mi.loading) model.timer = setTimeout(async () => { try { renderModel(await api("/api/model")); } catch {} }, 1000);
+  else if (lastStatus) renderStatus();
+}
+async function chooseModel(id){
+  if (id === model.info?.current) return;
+  try {
+    const r = await api("/api/settings", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({model: id})});
+    $("modelHint").textContent = "ใช้กับเพลงที่เปิดต่อจากนี้ เพลงที่แยกด้วยโมเดลอื่นจะแยกใหม่ตอนเปิด (ดึงเสียงจาก YouTube ใหม่ด้วย)";
+    renderModel(r.model);
+    refreshLibrary();
+  } catch (e) { $("modelHint").textContent = e.message; }
+}
+$("redoBtn").onclick = () => {
+  const m = lastStatus?.meta;
+  if (m?.id) openSong({id: m.id, title: m.title, channel: m.channel, duration: m.duration, thumbnail: m.thumbnail});
+  $("redoBtn").hidden = true;
+};
+function esc(t){ return String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+let pollTimer = null, autoplay = false;
+async function poll(){
+  const s = player.song; if (!s) return;
+  const id = s.id;
+  try {
+    const want = Math.floor(player.pos() / (s.chunk_sec || 10));
+    const st = await api(`/api/songs/${id}/status?want=${want}`);
+    if (!player.song || player.song.id !== id) return;
+    applyStatus(st);
+  } catch (e) {
+    // เซิร์ฟเวอร์รีสตาร์ท = ลืมงานแยกเสียงที่ค้างอยู่: สั่งเตรียมเพลงนี้ใหม่ (ถ้ามีอยู่แล้วเซิร์ฟเวอร์คืนสถานะเดิม)
+    api(`/api/songs/${id}/prepare`, {method: "POST"}).catch(() => {});
+  }
+  if (player.song && player.song.id === id && !["done","error"].includes(player.song.stage)) pollTimer = setTimeout(poll, 700);
+}
+function applyStatus(st){
+  const s = player.song;
+  lastStatus = st;
+  s.stage = st.stage; s.n_chunks = st.n_chunks; s.chunk_sec = st.chunk_sec; s.pipeline = st.pipeline;
+  if (st.duration) s.duration = st.duration;
+  s.ready = new Set(st.ready);
+  if (st.model) model.info = st.model;
+  $("play").disabled = !s.ready.size && !autoplay;
+  if (st.meta && st.meta.title) showMeta({...st.meta, singer: player.meta?.singer || ""});  // ชื่อคนร้องมาจากคิว ไม่ใช่จากเซิร์ฟเวอร์
+  if (autoplay && s.ready.has(0)) {
+    ensureLoad(0)?.then(() => {
+      // เช็กอีกครั้งตอนโหลดเสร็จ: ผู้ใช้อาจกดหยุดหรือเปลี่ยนเพลงระหว่างรอ
+      if (player.song === s && autoplay && player.decoded.has(0)) { autoplay = false; play(0); }
+    });
+  }
+  if (st.stage === "done") refreshLibrary();
+  if (st.meta && st.meta.title && !lyrics.loadedFor) loadLyrics();
+  drawReady(); drawProgress(); renderStatus(); pushStateSoon();
+  prefetchNext();
+}
+
+/* ------------------------------------------------------------ load song */
+async function openSong(item){
+  if (REMOTE) {
+    remoteCmd("open", {item: slim(item)});
+    return;
+  }
+  ensureAudio();
+  pause(); stopSources();
+  clearTimeout(pollTimer);
+  lastStatus = null;
+  player.song = {id: item.id, duration: item.duration || 0, n_chunks: 0, chunk_sec: 10, ready: new Set(), stage: "queued"};
+  rememberPlayed(item.id); queue.randomNext = null; markQueued(); player.sungFor = null; player.heardSec = 0;
+  tune.key = store.get("keys", {})[item.id] || 0; tune.rate = 1; applyTune(); renderTune();
+  if (tune.key) toast(`ใช้คีย์ ${keyText(tune.key)} ที่ตั้งไว้ครั้งก่อนกับเพลงนี้`, {action: "ใช้คีย์ปกติ", run: () => setTune({key: 0})});
+  player.decoded.clear(); player.loading.clear(); player.pausedPos = 0;
+  failures.clear(); player.loadError = false;
+  lyrics.reset();
+  showMeta(item);
+  video.load(item.id, item.thumbnail);
+  document.querySelectorAll(".item").forEach(el => el.classList.toggle("current", el.dataset.id === item.id));
+  autoplay = true;
+  updatePlayIcon();
+  try {
+    const st = await api(`/api/songs/${item.id}/prepare`, {method: "POST"});
+    if (player.song?.id !== item.id) return;
+    applyStatus(st);
+    if (!["done","error"].includes(st.stage)) poll();
+  } catch (e) {
+    lastStatus = {stage: "error", error: e.message, ready: [], n_chunks: 0};
+    renderStatus();
+  }
+}
+function showMeta(m){
+  player.meta = m;
+  $("nowTitle").textContent = m.title || "";
+  const who = m.singer ? String(m.singer).slice(0, 24) : "";
+  $("nowSub").textContent = [who && `ร้องโดย ${who}`, m.channel, m.duration ? fmt(m.duration) : ""].filter(Boolean).join(" · ");
+  document.title = m.title ? `${m.title} · Lamai Karaoke` : "Lamai Karaoke";
+  renderFavBtn();
+  renderQueue();
+}
+
+// พื้นหลังเรืองแสงตามปกเพลง
+function setArt(url){ $("backdrop").style.setProperty("--art", url ? `url("${String(url).replace(/["\\]/g, "")}")` : "none"); }
+
+/* ------------------------------------------------------------ video (ปิดเสียง ตามเวลาเสียงของเรา)
+   ปกติใช้ตัวเล่นของ YouTube ถ้าเจ้าของปิดการเล่นนอก YouTube (error) ให้เซิร์ฟเวอร์ดึงเฉพาะภาพมาเก็บ
+   แล้วเล่นด้วย <video> ในหน้าเอง (mode "local") เพลงที่เคยดึงภาพไว้แล้วเล่นแบบนี้ตั้งแต่แรก */
+const video = {
+  yt: null, ready: false, vid: null, broken: false, mode: "yt", poll: null,
+  load(vid, thumb){
+    this.vid = vid; this.broken = false; this.rate = null;
+    this.useYT();
+    setArt(thumb);
+    $("cover").hidden = false;
+    $("cover").innerHTML = `${thumb ? `<img src="${thumb}" alt="">` : ""}<span>กำลังเตรียม…</span>`;
+    if (REMOTE) return;
+    // เคยดึงภาพไว้แล้ว: ไม่ต้องลอง YouTube (รู้อยู่แล้วว่าเล่นไม่ได้)
+    api(`/api/songs/${vid}/video/state`).then((r) => { if (this.vid === vid && r.state === "ready") this.useLocal(vid); }).catch(() => {});
+    this.initYT();
+  },
+  initYT(){
+    const vid = this.vid;
+    if (!window.YT || !YT.Player) { this.pending = true; return; }
+    if (!this.yt) {
+      this.yt = new YT.Player("yt", {
+        videoId: vid,
+        playerVars: {mute: 1, controls: 0, disablekb: 1, rel: 0, playsinline: 1, modestbranding: 1, iv_load_policy: 3, fs: 0, cc_load_policy: 0},
+        events: {
+          onReady: () => { this.ready = true; this.yt.mute(); try { this.yt.unloadModule("captions"); } catch {} if (this.mode === "yt") this.yt.cueVideoById(this.vid); this.sync(true); },
+          onStateChange: (e) => { if (this.mode === "yt" && (e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.CUED)) { if (!this.broken) $("cover").hidden = true; } },
+          onError: () => { if (this.mode === "yt") this.blocked(this.vid); },
+        },
+      });
+    } else if (this.ready && this.mode === "yt") { this.yt.cueVideoById(vid); }
+  },
+  // YouTube ไม่ยอมให้เล่นในหน้าเรา: ขอให้เซิร์ฟเวอร์ดึงภาพมา แล้วรอจนพร้อม
+  async blocked(vid){
+    this.broken = true; $("cover").hidden = false;
+    const msg = (t) => { const sp = $("cover").querySelector("span"); if (sp && this.vid === vid) sp.textContent = t; };
+    msg("วิดีโอนี้ไม่อนุญาตให้เล่นนอก YouTube กำลังดึงภาพมาเล่นในเครื่อง…");
+    clearTimeout(this.poll);
+    const check = async (start) => {
+      if (this.vid !== vid || this.mode === "local") return;
+      try {
+        const r = await api(`/api/songs/${vid}/video${start ? "" : "/state"}`, start ? {method: "POST"} : undefined);
+        if (this.vid !== vid) return;
+        if (r.state === "ready") { this.useLocal(vid); return; }
+        if (r.state === "error") { msg("วิดีโอนี้ไม่อนุญาตให้เล่นนอก YouTube แต่เสียงยังเล่นได้ตามปกติ"); return; }
+      } catch {}
+      this.poll = setTimeout(() => check(false), 2000);
+    };
+    check(true);
+  },
+  useLocal(vid){
+    clearTimeout(this.poll);
+    this.mode = "local"; this.broken = false; this.rate = null;
+    try { if (this.ready) this.yt.stopVideo(); } catch {}
+    $("yt").style.visibility = "hidden";
+    const el = $("lv");
+    el.hidden = false;
+    el.onloadeddata = () => { if (this.vid === vid) { $("cover").hidden = true; this.sync(true); } };
+    el.src = `/api/songs/${vid}/video`;
+  },
+  useYT(){
+    clearTimeout(this.poll);
+    if (this.mode === "local") {
+      const el = $("lv");
+      el.pause(); el.removeAttribute("src"); el.load(); el.hidden = true;
+      $("yt").style.visibility = "";
+    }
+    this.mode = "yt";
+  },
+  sync(force){
+    if (REMOTE || !player.song) return;
+    if (this.mode === "local") return this.syncLocal(force);
+    if (!this.ready || this.broken) return;
+    try {
+      // ต้องเงียบเสมอ ไม่งั้นเสียงร้องต้นฉบับจะซ้อนกับเสียงของเรา
+      if (!this.yt.isMuted()) this.yt.mute();
+      const st = this.yt.getPlayerState();
+      if (player.playing) {
+        const p = player.heard();
+        if (this.rate !== tune.rate) { this.rate = tune.rate; this.yt.setPlaybackRate(tune.rate); }
+        if (st !== YT.PlayerState.PLAYING && st !== YT.PlayerState.BUFFERING) this.yt.playVideo();
+        const drift = this.yt.getCurrentTime() - p;
+        if (force || Math.abs(drift) > 0.35) this.yt.seekTo(p + (force ? 0.1 * tune.rate : 0), true);
+      } else {
+        if (st === YT.PlayerState.PLAYING) this.yt.pauseVideo();
+        if (force) this.yt.seekTo(player.pausedPos, true);
+      }
+    } catch {}
+  },
+  syncLocal(force){
+    const el = $("lv");
+    if (el.readyState < 1) return;
+    el.muted = true;
+    if (el.playbackRate !== tune.rate) el.playbackRate = tune.rate;
+    if (player.playing) {
+      const p = player.heard();
+      if (el.paused) el.play().catch(() => {});
+      if (force || Math.abs(el.currentTime - p) > 0.25) el.currentTime = Math.max(0, p);
+    } else {
+      if (!el.paused) el.pause();
+      if (force) el.currentTime = Math.max(0, player.pausedPos || 0);
+    }
+  },
+};
+// วิดีโอรับคลิกไม่ได้ (pointer-events:none) คลิกที่จอ = เล่น/หยุดเสียงของเรา และโฟกัสไม่หลุดเข้า iframe
+$("screen").onclick = togglePlay;
+$("screen").ondblclick = () => setBig(!document.body.classList.contains("big"));
+
+/* ------------------------------------------------------------ big screen */
+let bigUiTimer = null;
+function setBig(on){
+  document.body.classList.toggle("big", on);
+  lyrics.idx = -99;  // วางบรรทัดปัจจุบันใหม่ตามขนาดกล่องเนื้อเพลงที่เปลี่ยน
+  $("bigTitle").textContent = $("nowTitle").textContent;
+  if (on) { showBigUi(); document.documentElement.requestFullscreen?.().catch(() => {}); }
+  else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+}
+// แถบบน + เมาส์ โผล่เมื่อขยับเมาส์ แล้วหายไปเองหลัง 2.5 วิ
+function showBigUi(){
+  document.body.classList.add("ui");
+  clearTimeout(bigUiTimer);
+  bigUiTimer = setTimeout(() => document.body.classList.remove("ui"), 2500);
+}
+document.addEventListener("mousemove", () => { if (document.body.classList.contains("big")) showBigUi(); });
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && document.body.classList.contains("big")) setBig(false); });
+$("bigBtn").onclick = () => setBig(true);
+
+/* ------------------------------------------------------------ remote QR */
+const QR_VIA = {
+  tailscale: {name: "Tailscale",
+    hint: "สแกนด้วยกล้องมือถือ มือถือต้องเปิด Tailscale และล็อกอินบัญชีเดียวกับ Mac ใช้ได้แม้อยู่คนละเครือข่าย",
+    none: "ไม่เจอ Tailscale บน Mac นี้ เปิดแอป Tailscale แล้วล็อกอินก่อน หรือเลือก Wi-Fi บ้านแทน"},
+  wifi: {name: "Wi-Fi บ้าน",
+    hint: "สแกนด้วยกล้องมือถือ มือถือต้องต่อ Wi-Fi เดียวกับ Mac ไม่ต้องติดตั้งอะไรเพิ่ม แต่ทุกเครื่องใน Wi-Fi นี้จะสั่งโปรแกรมได้ จึงควรใช้แค่ Wi-Fi ที่บ้าน",
+    none: "Mac นี้ยังไม่ได้ต่อ Wi-Fi หรือเครือข่ายในบ้าน"},
+};
+let qrData = null;
+function renderQr(){
+  const via = qrData.via, v = QR_VIA[via], l = qrData[via];
+  $("qrVia").querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", b.dataset.v === via));
+  $("qrHint").textContent = v.hint;
+  $("qrCodes").innerHTML = l
+    ? `<figure><img alt="QR ลิงก์รีโมตผ่าน ${esc(v.name)}" src="${l.svg}"><code>${esc(l.url)}</code></figure>`
+    : `<p>${esc(v.none)}</p>`;
+}
+$("qrBtn").onclick = async () => {
+  const box = $("qrCodes");
+  box.innerHTML = '<p>กำลังสร้าง QR…</p>';
+  $("qrHint").textContent = "";
+  $("qrDlg").showModal();
+  try { qrData = await api("/api/remote-link"); renderQr(); }
+  catch (e) { box.innerHTML = `<p>${esc(e.message)}</p>`; }
+};
+$("qrVia").onclick = async (e) => {
+  const b = e.target.closest("button[data-v]");
+  if (!b || !qrData || b.dataset.v === qrData.via) return;
+  const prev = qrData.via;
+  qrData.via = b.dataset.v; renderQr();
+  try { await api("/api/remote", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({via: qrData.via})}); }
+  catch (err) { qrData.via = prev; renderQr(); toast(err.message); }
+};
+$("qrClose").onclick = () => $("qrDlg").close();
+$("qrDlg").onclick = (e) => { if (e.target === $("qrDlg")) $("qrDlg").close(); };
+$("bigExit").onclick = () => setBig(false);
+window.onYouTubeIframeAPIReady = () => { if (video.pending) { video.pending = false; video.initYT(); } };
+setInterval(() => video.sync(false), 600);
+
+/* ------------------------------------------------------------ lyrics */
+const lyrics = {
+  lines: [], offset: 0, loadedFor: null, idx: -1,
+  act: null, actFps: 20, actFor: null, actTimer: null, base: null, conf: null, shift: 0, sync: null, syncState: null, syncTimer: null,
+  reset(){ this.lines = []; this.offset = 0; this.loadedFor = null; this.idx = -1;
+    this.act = null; this.actFor = null; this.base = null; this.conf = null; this.shift = 0; this.actComplete = false;
+    this.sync = null; this.syncState = null; clearTimeout(this.syncTimer); clearTimeout(this.actTimer);
+    $("lyricsBody").innerHTML = '<div class="lyrics-msg">กำลังหาเนื้อเพลง…</div>'; $("offsetLabel").textContent = ""; },
+};
+// ตัดเนื้อเป็นคำ (ภาษาไทยไม่มีเว้นวรรค ใช้ตัวตัดคำของเบราว์เซอร์) ไว้ย้อมสีทีละคำ
+const wordSeg = (() => { try { return new Intl.Segmenter("th", {granularity: "word"}); } catch { return null; } })();
+const graphSeg = (() => { try { return new Intl.Segmenter("th", {granularity: "grapheme"}); } catch { return null; } })();
+function splitWords(text){
+  const parts = wordSeg ? [...wordSeg.segment(text)].map(s => s.segment) : [text];
+  return parts.map(p => ({text: p, w: p.trim() ? (graphSeg ? [...graphSeg.segment(p)].length : p.length) : 0}));
+}
+
+/* เสียงร้องจริงจากช่องเสียงร้องที่แยกแล้ว: ใช้ (1) ย้อมสีตามที่ร้องจริง (2) จับเวลาเนื้อเพลงให้ตรงอัตโนมัติ */
+async function loadActivity(id){
+  clearTimeout(lyrics.actTimer);
+  try {
+    const r = await api(`/api/songs/${id}/vocal-activity`);
+    if (player.song?.id !== id) return;
+    lyrics.act = r.activity; lyrics.actFps = r.fps; lyrics.actFor = id;
+    // จับจังหวะเมื่อแยกเสียงครบทั้งเพลงเท่านั้น: ทดสอบแล้วข้อมูลบางส่วนให้ผลผิดแบบมั่นใจได้
+    // ระหว่างรอใช้ระยะเลื่อนที่จับได้ครั้งก่อน (lyrics.shift)
+    lyrics.actComplete = !!r.complete;
+    if (r.complete) alignLyrics();
+    else lyrics.actTimer = setTimeout(() => loadActivity(id), 8000);
+  } catch {
+    if (player.song?.id === id) lyrics.actTimer = setTimeout(() => loadActivity(id), 8000);
+  }
+}
+// เวลาบรรทัดจาก AI ฟังเสียงร้อง (Whisper) ถ้ายังไม่เสร็จถามใหม่เป็นระยะ
+async function loadSync(id){
+  clearTimeout(lyrics.syncTimer);
+  try {
+    const r = await api(`/api/songs/${id}/lyrics/sync`);
+    if (player.song?.id !== id || !lyrics.lines.length) return;
+    lyrics.syncState = r;
+    if (r.state === "done") {
+      if (r.starts && r.starts.length === lyrics.lines.length) { lyrics.sync = r; lyrics.base = null; rebase(); lyrics.idx = -2; }
+      else alignLyrics();  // AI จับคู่เนื้อไม่ได้ (เช่น เนื้อคนละเพลง) ใช้วิธีเดิม
+    } else if (["waiting", "queued", "running"].includes(r.state)) {
+      lyrics.syncTimer = setTimeout(() => loadSync(id), r.state === "waiting" ? 10000 : 3000);
+    }
+    updateOffsetLabel(); pushStateSoon();
+  } catch { if (player.song?.id === id) lyrics.syncTimer = setTimeout(() => loadSync(id), 10000); }
+}
+function actAt(f){ const v = lyrics.act?.[f]; return v == null ? 0 : v; }
+function actSum(a, b){ let s = 0; for (let f = Math.max(0, a); f < b; f++) s += actAt(f); return s; }
+
+/* จับจังหวะเนื้อเพลงกับเสียงร้องจริง (3 ขั้น)
+   1) ทั้งเพลง: หาระยะเลื่อน (-40..+60 วิ) และความเร็ว (±6%) ที่ทำให้ต้นบรรทัดตรงกับจังหวะที่เสียงร้องเริ่มดังมากที่สุด
+      แก้ MV ที่มีช่วงเปิดยาว และเนื้อเพลงที่จับเวลาจากเวอร์ชันที่เร็ว/ช้าต่างกันนิดหน่อย
+   2) ทีละบรรทัด: ขยับแต่ละบรรทัดได้ ±1.5 วิ ไปหาจุดเริ่มร้องที่ใกล้ที่สุด แต่ไม่ให้กระโดดต่างจากบรรทัดข้าง ๆ มาก (dynamic programming)
+   3) ความมั่นใจ: เทียบคะแนนที่ได้กับคะแนนของระยะเลื่อนอื่น ๆ ถ้าไม่โดดเด่นพอ (z < 4) ไม่ใช้ผลนี้ */
+const ALIGN_Z = 4;
+// ช่วงที่ยังแยกเสียงไม่เสร็จ (null) = "ไม่รู้" ไม่ใช่ "เงียบ" ไม่งั้นขอบของช่วงที่แยกแล้วจะดูเหมือนจุดเริ่มร้องปลอม
+function onsetCurve(){
+  const A = lyrics.act, n = A.length, w = Math.round(0.6 * lyrics.actFps);
+  const c = new Float64Array(n + 1), k = new Int32Array(n + 1);
+  for (let i = 0; i < n; i++) { c[i + 1] = c[i] + (A[i] ?? 0); k[i + 1] = k[i] + (A[i] == null ? 0 : 1); }
+  const oc = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - w), b = Math.min(n, i + w);
+    oc[i] = k[b] - k[a] < b - a ? NaN : (c[b] - c[i]) / (b - i) - (c[i] - c[a]) / Math.max(1, i - a);
+  }
+  return oc;
+}
+function alignLyrics(){
+  if (lyrics.sync) return;  // AI ฟังเสียงร้องแล้ว แม่นกว่า
+  const L = lyrics.lines;
+  lyrics.base = null; lyrics.conf = null;
+  if (!lyrics.act || L.length < 4 || !player.song) { updateOffsetLabel(); return; }
+  const fps = lyrics.actFps, oc = onsetCurve(), n = oc.length, ts = L.map(l => l.t);
+  // ใช้เฉพาะบรรทัดที่ตกในช่วงที่แยกเสียงแล้ว (ระหว่างแยกอยู่ก็จับจังหวะได้ ถ้ามีบรรทัดพอ)
+  const need = Math.max(6, Math.round(0.25 * ts.length));
+  const score = (sc, off) => {
+    let s = 0, ok = 0;
+    for (const t of ts) { const f = Math.round((t * sc + off) * fps); if (f >= 0 && f < n && oc[f] === oc[f]) { s += oc[f]; ok++; } }
+    return ok < need ? -Infinity : s / ok;
+  };
+  let best = {s: -Infinity, off: 0, sc: 1};
+  const nulls = [];
+  for (let k = -12; k <= 12; k++) {
+    const sc = 1 + k * 0.005;
+    for (let off = -40; off <= 60.001; off += 0.1) {
+      const s = score(sc, off);
+      if (k === 0 && s > -Infinity) nulls.push(s);
+      if (s > best.s) best = {s, off, sc};
+    }
+  }
+  const c0 = best;
+  for (let sc = c0.sc - 0.005; sc <= c0.sc + 0.0051; sc += 0.001)
+    for (let off = c0.off - 0.3; off <= c0.off + 0.301; off += 0.02) {
+      const s = score(sc, off); if (s > best.s) best = {s, off, sc};
+    }
+  if (nulls.length < 20 || best.s === -Infinity) { updateOffsetLabel(); return; }  // ข้อมูลยังไม่พอ
+  const mean = nulls.reduce((a, b) => a + b, 0) / nulls.length;
+  const sd = Math.sqrt(nulls.reduce((a, b) => a + (b - mean) ** 2, 0) / nulls.length) || 1;
+  lyrics.conf = (best.s - mean) / sd;
+  if (lyrics.conf >= ALIGN_Z) {
+    // ขั้น 2: ขยับทีละบรรทัด
+    const D = []; for (let d = -1.5; d <= 1.5001; d += 0.05) D.push(d);
+    const K = D.length, g = ts.map(t => t * best.sc + best.off);
+    const S = g.map(t => D.map(d => { const f = Math.round((t + d) * fps); return f >= 0 && f < n ? (oc[f] === oc[f] ? oc[f] : 0) : -1; }));
+    let cost = S[0].slice(); const back = [];
+    for (let i = 1; i < g.length; i++) {
+      const lam = g[i] - g[i - 1] < 8 ? 2 : 0.6, nc = new Array(K), bk = new Array(K);
+      for (let k = 0; k < K; k++) {
+        let bv = -Infinity, bj = 0;
+        for (let j = 0; j < K; j++) {
+          if (g[i] + D[k] <= g[i - 1] + D[j] + 0.2) continue;  // ลำดับบรรทัดต้องไม่สลับกัน
+          const v = cost[j] - lam * Math.abs(D[k] - D[j]);
+          if (v > bv) { bv = v; bj = j; }
+        }
+        nc[k] = bv + S[i][k]; bk[k] = bj;
+      }
+      cost = nc; back.push(bk);
+    }
+    let k = cost.indexOf(Math.max(...cost));
+    const base = new Array(g.length);
+    for (let i = g.length - 1; i >= 0; i--) { base[i] = g[i] + D[k]; if (i > 0) k = back[i - 1][k]; }
+    lyrics.base = base;
+  }
+  rebase();
+  lyrics.idx = -2;
+  updateOffsetLabel();
+  pushStateSoon();
+}
+// ค่าที่ผู้ใช้ปรับเองผูกกับผลจับจังหวะตอนที่ปรับ (shift = ระยะเลื่อนกลางของผลนั้น, 0 = เวลาใน LRC ตรง ๆ)
+// ผลจับจังหวะเปลี่ยนไปมาก (เช่น AI เพิ่งฟังเสร็จ) = ค่าที่ปรับไว้ใช้ไม่ได้แล้ว เริ่มใหม่ที่ 0
+function rebase(){
+  const shift = lyricsShift();
+  if (lineStarts() && Math.abs(shift - (lyrics.shift ?? 0)) > 1) {
+    lyrics.offset = 0; lyrics.shift = shift;
+    saveOffset();
+  }
+}
+// เวลาเริ่มบรรทัดที่จับได้: จาก AI ฟังเสียงร้อง (แม่นสุด) หรือจากความดังของเสียงร้อง
+function lineStarts(){ return lyrics.sync?.starts || lyrics.base; }
+function lyricsShift(){
+  const st = lineStarts();
+  if (!st) return lyrics.shift ?? 0;
+  const d = st.map((b, i) => b - lyrics.lines[i].t).sort((a, b) => a - b);
+  return Math.round(d[d.length >> 1] * 10) / 10;
+}
+// เวลาเริ่มของบรรทัด i ในเพลงนี้ (จับจังหวะแล้ว + ค่าที่ผู้ใช้ปรับเอง)
+// ยังจับจังหวะรอบนี้ไม่ได้ (เช่น เพิ่งเปิด ยังแยกเสียงไม่ถึง) ใช้ระยะเลื่อนที่จับได้ครั้งก่อนไปพลาง
+function lineTime(i){ const st = lineStarts(); return (st ? st[i] : lyrics.lines[i].t + (lyrics.shift ?? 0)) + lyrics.offset; }
+function saveOffset(){
+  if (!player.song) return;
+  const id = player.song.id, body = {offset: lyrics.offset, shift: lyricsShift()};
+  lyrics.shift = body.shift;
+  api(`/api/songs/${id}/lyrics/offset`, {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).catch(() => {});
+}
+// ย้อมสีทีละคำเฉพาะตอนจับจังหวะได้มั่นใจ ไม่งั้นย้อมทั้งบรรทัด (ผู้ใช้เลือกบังคับได้)
+const WIPES = {auto: "อัตโนมัติ", word: "ทีละคำ", line: "ทีละบรรทัด"};  // ไฮไลต์เนื้อที่กำลังร้อง
+let wipePref = store.get("wipe", "auto");
+if (!WIPES[wipePref]) wipePref = "auto";
+function wordWipe(){ return wipePref === "word" || (wipePref === "auto" && !!lineStarts()); }
+
+// ความคืบหน้าของบรรทัดปัจจุบัน 0..1: เดินตามปริมาณเสียงร้องจริง ไม่ใช่ตามเวลาเฉย ๆ
+function lineProgress(i, p){
+  const L = lyrics.lines;
+  const start = lineTime(i);
+  let end = i + 1 < L.length ? lineTime(i + 1) : start + 6;
+  const e = lyrics.sync?.ends?.[i];
+  if (e != null) end = Math.min(end, e + lyrics.offset + 0.25);  // ร้องจบบรรทัดจริงตอนไหน (จาก AI)
+  if (p <= start) return 0;
+  if (p >= end) return 1;
+  if (lyrics.act) {
+    const fps = lyrics.actFps;
+    const fa = Math.floor(start * fps), fb = Math.ceil(end * fps), fp = Math.floor(p * fps);
+    const total = actSum(fa, fb);
+    if (total >= 0.8 * fps * 0.5) return Math.min(1, actSum(fa, fp) / total);  // มีเสียงร้องพอให้ใช้
+  }
+  return Math.min(1, (p - start) / Math.max(0.5, (end - start) * 0.85));
+}
+function parseLRC(text){
+  const out = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const tags = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+    const words = raw.replace(/\[[^\]]*\]/g, "").trim();
+    for (const t of tags) out.push({t: +t[1] * 60 + +t[2], text: words});
+  }
+  return out.sort((a, b) => a.t - b.t).filter(l => l.text);
+}
+async function loadLyrics(q, id){
+  const s = player.song; if (!s) return;
+  lyrics.loadedFor = s.id;
+  try {
+    const url = `/api/songs/${s.id}/lyrics` + (id != null ? `?id=${id}` : q ? `?q=${encodeURIComponent(q)}` : "");
+    const r = await api(url);
+    if (player.song?.id !== s.id) return;
+    lyrics.offset = r.offset || 0; lyrics.shift = r.shift ?? 0; lyrics.base = null; lyrics.conf = null;
+    lyrics.lines = (r.found ? parseLRC(r.lrc) : []).map(l => ({...l, words: splitWords(l.text)}));
+    renderLyrics(r);
+    lyrics.sync = null; lyrics.syncState = null;
+    if (lyrics.lines.length) loadSync(s.id);
+    if (lyrics.lines.length && lyrics.actFor !== s.id) loadActivity(s.id);
+    else if (lyrics.actComplete) alignLyrics();
+  } catch {
+    lyrics.loadedFor = null;
+    $("lyricsBody").innerHTML = '<div class="lyrics-msg">ยังโหลดเนื้อเพลงไม่ได้ จะลองใหม่อีกครั้ง</div>';
+  }
+}
+// รายการเนื้อเพลงที่น่าจะใช่ (LRCLIB) เรียงตามความยาวที่ใกล้กับเพลงนี้ คลิกเพื่อใช้
+let lyrFindCtl = null;
+async function findLyrics(q, first){
+  const s = player.song, box = $("lyrCands"); if (!s || !box) return;
+  lyrFindCtl?.abort(); lyrFindCtl = new AbortController();
+  box.innerHTML = '<div class="lyr-note">กำลังค้นหา…</div>';
+  try {
+    const r = await api(`/api/songs/${s.id}/lyrics/candidates` + (q ? `?q=${encodeURIComponent(q)}` : ""), {signal: lyrFindCtl.signal});
+    if (player.song?.id !== s.id || !$("lyrCands")) return;
+    if (first && !$("lyrQ").value) $("lyrQ").value = r.query;
+    if (!r.items.length) { box.innerHTML = '<div class="lyr-note">ไม่เจอเนื้อเพลงที่มีเวลากำกับ ลองพิมพ์ชื่อเพลงอย่างเดียว หรือสะกดแบบอื่น</div>'; return; }
+    const diff = (d) => { if (!r.duration || !d) return ""; const x = Math.round(d - r.duration);
+      return Math.abs(x) <= 3 ? '<span class="ok">ยาวเท่าเพลงนี้</span>' : `<span>${x > 0 ? "ยาวกว่า" : "สั้นกว่า"} ${fmt(Math.abs(x))}</span>`; };
+    box.innerHTML = r.items.map(it => `<button class="lyr-cand" role="listitem" data-id="${it.id}">
+        <b>${esc(it.track)}</b><span class="d">${fmt(it.duration)}</span>
+        <span class="a">${esc(it.artist)}${it.first ? ` · “${esc(it.first)}”` : ""}</span>${diff(it.duration)}</button>`).join("");
+    box.querySelectorAll(".lyr-cand").forEach(b => b.onclick = () => loadLyrics(null, +b.dataset.id));
+  } catch (e) { if (e.name !== "AbortError" && $("lyrCands")) box.innerHTML = `<div class="lyr-note">${esc(e.message)}</div>`; }
+}
+function renderLyrics(r){
+  const body = $("lyricsBody");
+  lyrics.idx = -1; lyrics.cd = "";
+  body.classList.toggle("finding", !lyrics.lines.length);
+  if (!lyrics.lines.length) {
+    body.innerHTML = `<div class="lyr-find">
+      <p>${r?.found === false ? "หาเนื้อเพลงที่ตรงกับเพลงนี้เองไม่เจอ" : "เปลี่ยนเนื้อเพลง"} · เลือกจากรายการ หรือพิมพ์ "ศิลปิน ชื่อเพลง"</p>
+      <form id="lyrForm"><input id="lyrQ" type="search" autocomplete="off" placeholder="เช่น Bodyslam ความเชื่อ" aria-label="ค้นหาเนื้อเพลง"><button class="btn">ค้นหา</button></form>
+      <div class="lyr-cands" id="lyrCands" role="list"><div class="lyr-note">กำลังหาเนื้อเพลงที่น่าจะใช่…</div></div></div>`;
+    const input = $("lyrQ");
+    let t = null;
+    input.oninput = () => { clearTimeout(t); t = setTimeout(() => findLyrics(input.value.trim()), 500); };
+    $("lyrForm").onsubmit = (e) => { e.preventDefault(); clearTimeout(t); findLyrics(input.value.trim()); };
+    $("offsetLabel").textContent = "";
+    findLyrics("", true);
+    return;
+  }
+  body.innerHTML = `<div class="lyrics-track" id="lyrTrack">${lyrics.lines.map((l, i) => `<div class="lyric" data-i="${i}">${esc(l.text)}</div>`).join("")}</div>`;
+  updateOffsetLabel();
+}
+function updateOffsetLabel(){
+  const el = $("offsetLabel");
+  $("wipeBtn").textContent = `ไฮไลต์: ${WIPES[wipePref]}`;
+  if (!lyrics.lines.length) { el.textContent = ""; el.title = ""; return; }
+  const adj = lyrics.offset ? ` ${lyrics.offset > 0 ? "+" : ""}${lyrics.offset.toFixed(1)}s` : "";
+  const ss = lyrics.syncState;
+  if (lyrics.sync) { el.textContent = `จับจังหวะด้วย AI แล้ว${adj}`; el.title = "AI ฟังเสียงร้องแล้วจับเวลาทีละบรรทัด ยังไม่ตรงคลิกบรรทัดที่กำลังร้องอยู่"; }
+  else if (ss?.state === "running" || ss?.state === "queued") { el.textContent = `${ss.progress > 0 ? `AI กำลังฟังเนื้อเพลง ${Math.round(ss.progress * 100)}%` : "AI รอคิวฟังเนื้อเพลง"}${adj}`; el.title = "ฟังเสียงร้องที่แยกแล้วเพื่อจับเวลาเนื้อเพลงทีละบรรทัด ทำตอนว่างจากการแยกเสียง"; }
+  else if (lyrics.base) { el.textContent = `จับจังหวะแล้ว${adj}`; el.title = "จับเวลาเนื้อเพลงกับเสียงร้องจริงทีละบรรทัด ยังไม่ตรงคลิกบรรทัดที่กำลังร้องอยู่"; }
+  else if (lyrics.conf != null) { el.textContent = `จับจังหวะเองไม่ได้${adj}`; el.title = "เนื้อเพลงอาจเป็นคนละเวอร์ชันกับวิดีโอ คลิกบรรทัดที่กำลังร้องอยู่เพื่อตั้งจังหวะ"; }
+  else { el.textContent = adj ? `เลื่อน${adj}` : ""; el.title = ""; }
+}
+// กล่องเนื้อเพลงเปลี่ยนขนาด (ย่อหน้าต่าง/หมุนจอ) → จัดบรรทัดที่กำลังร้องให้อยู่กลางใหม่
+new ResizeObserver(() => { lyrics.idx = -99; }).observe($("lyricsBody"));
+function lyricsTick(){
+  if (!lyrics.lines.length || !player.song) return;
+  const p = player.heard();
+  let i = -1;
+  for (let k = 0; k < lyrics.lines.length; k++) { if (lineTime(k) <= p + 0.05) i = k; else break; }
+  const track = $("lyrTrack"); if (!track) return;
+  if (i !== lyrics.idx) {
+    lyrics.idx = i;
+    track.querySelectorAll(".lyric").forEach((el, k) => {
+      el.classList.toggle("now", k === i); el.classList.toggle("past", k < i);
+      if (k !== i && el.firstElementChild) el.textContent = lyrics.lines[k].text;  // บรรทัดอื่นกลับเป็นข้อความธรรมดา
+    });
+    const el = track.children[Math.max(0, i)];
+    if (i >= 0 && el && wordWipe()) el.innerHTML = lyrics.lines[i].words.map(w => `<span class="w">${esc(w.text)}</span>`).join("");
+    const box = $("lyricsBody").clientHeight;
+    // บรรทัดแรก ๆ อยู่ด้านบนของกล่อง (ไม่เว้นครึ่งบนว่าง) พอเลยกลางกล่องค่อยเลื่อนให้บรรทัดที่ร้องอยู่ค้างที่ 38%
+    if (el) track.style.transform = `translateY(${Math.round(Math.min(box * 0.38 - el.offsetTop, box * 0.06 - track.children[0].offsetTop))}px)`;
+  }
+  // ว่างนาน (อินโทร/ช่วงดนตรี) ก่อนบรรทัดถัดไป: นับถอยหลัง ●●●● หายทีละจุดทุกวินาที
+  const nx = i + 1;
+  let cd = 0;
+  if (nx < lyrics.lines.length) {
+    const start = lineTime(nx), left = start - p, endI = lyrics.sync?.ends?.[i];
+    const free = i < 0 ? 0 : endI != null ? endI + lyrics.offset : lineTime(i) + 5;  // บรรทัดก่อนหน้าร้องจบตอนไหน
+    if (left > 0 && left <= 4 && start - free >= 6) cd = Math.ceil(left);
+  }
+  const cdKey = cd ? `${nx}:${cd}` : "";
+  if (cdKey !== lyrics.cd) {
+    lyrics.cd = cdKey;
+    track.querySelector(".lyric[data-cd]")?.removeAttribute("data-cd");
+    if (cd && track.children[nx]) track.children[nx].dataset.cd = "●".repeat(cd);
+  }
+  track.classList.toggle("linemode", !wordWipe());
+  if (i < 0 || !wordWipe()) return;
+  // ย้อมสีทีละคำตามความคืบหน้า คำที่กำลังร้องย้อมบางส่วน
+  const words = lyrics.lines[i].words, spans = track.children[i]?.children;
+  if (!spans || spans.length !== words.length) return;
+  const totalW = words.reduce((a, w) => a + w.w, 0) || 1;
+  let done = lineProgress(i, p) * totalW;
+  for (let k = 0; k < words.length; k++) {
+    const w = words[k].w, sp = spans[k];
+    const frac = w ? Math.max(0, Math.min(1, done / w)) : (done > 0 ? 1 : 0);
+    done -= w;
+    sp.classList.toggle("done", frac >= 1);
+    sp.classList.toggle("part", frac > 0 && frac < 1);
+    if (frac > 0 && frac < 1) sp.style.setProperty("--p", (frac * 100).toFixed(1) + "%");
+  }
+}
+function nudgeOffset(d){
+  if (!player.song || !lyrics.lines.length) return;
+  lyrics.offset = Math.max(-60, Math.min(60, Math.round((lyrics.offset + d) * 10) / 10));
+  updateOffsetLabel(); lyrics.idx = -2;
+  lastNudge = performance.now();
+  if (REMOTE) remoteCmd("lyrics", {offset: lyrics.offset}); else pushStateSoon();
+  clearTimeout(nudgeOffset.t);
+  nudgeOffset.t = setTimeout(saveOffset, 500);
+}
+// คลิกบรรทัดที่กำลังได้ยินอยู่ = ให้บรรทัดนั้นเริ่มตอนนี้ (เลื่อนทั้งเพลงตาม)
+$("lyricsBody").addEventListener("click", (e) => {
+  const el = e.target.closest(".lyric"); if (!el || !player.song) return;
+  const i = +el.dataset.i, p = player.heard();
+  if (!(p > 0)) return;
+  nudgeOffset(p - 0.15 - lineTime(i));  // ช้ากว่าที่ได้ยินนิดหน่อยตามเวลาที่ใช้กดเมาส์
+});
+$("wipeBtn").onclick = () => {
+  const keys = Object.keys(WIPES);
+  wipePref = keys[(keys.indexOf(wipePref) + 1) % keys.length];
+  store.set("wipe", wipePref);
+  lyrics.idx = -2; updateOffsetLabel();
+};
+$("offMinus").onclick = () => nudgeOffset(-0.5);
+$("offPlus").onclick = () => nudgeOffset(+0.5);
+$("lyricsFind").onclick = () => { if (player.song) { lyrics.lines = []; renderLyrics({}); } };
+
+/* ------------------------------------------------------------ search & library */
+function itemHTML(it, lib){
+  const status = lib ? (!it.complete ? '<span class="chip part">บางส่วน</span>'
+                        : it.pipeline === model.info?.pipeline ? ""  // ปกติไม่ต้องบอก แสดงเฉพาะเพลงที่ต่างจากปกติ
+                        : `<span class="chip old" title="เปิดแล้วจะแยกใหม่ด้วยโมเดลที่เลือกอยู่">${esc(it.model_name || "โมเดลอื่น")}</span>`)
+                     : (it.cached ? '<span class="chip">ในคลัง</span>' : "");
+  return `<div class="item${player.song?.id === it.id ? " current" : ""}" data-id="${it.id}" tabindex="0">
+    <div class="thumb"><img src="${it.thumbnail}" alt="" loading="lazy">${lib ? `<button class="fav" aria-pressed="${!!it.fav}" aria-label="เพลงโปรด" title="${it.fav ? "เอาออกจากเพลงโปรด" : "เพิ่มในเพลงโปรด"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.4-4.5-9.2-9.1C1.5 7.8 3.7 4.5 7.1 4.5c2 0 3.5 1.1 4.9 3 1.4-1.9 2.9-3 4.9-3 3.4 0 5.6 3.3 4.3 6.7-1.8 4.6-9.2 9.1-9.2 9.1z"/></svg></button>` : ""}</div>
+    <div><div class="t">${esc(it.title)}</div>
+      <div class="s"><span>${esc(it.channel || "")}</span>${it.duration ? `<span>${fmt(it.duration)}</span>` : ""}${status}${lib && libView === "top" && it.plays ? `<span>ร้อง ${it.plays} ครั้ง</span>` : ""}${lib && libView === "recent" && it.sung_at ? `<span>${ago(it.sung_at)}</span>` : ""}${lib ? `<span>${it.size_mb} MB</span>` : ""}</div></div>
+    <div class="acts"><button class="qadd"></button>
+    ${lib ? '<button class="del" title="ลบออกจากคลัง">ลบ</button>' : ""}</div>
+  </div>`;
+}
+function bindItems(root, items){
+  root.querySelectorAll(".item").forEach((el, k) => {
+    const open = () => pickSong(items[k]);
+    el.onclick = (e) => { if (!e.target.closest(".del,.qadd,.fav")) open(); };
+    const fv = el.querySelector(".fav");
+    if (fv) fv.onclick = () => setFav(items[k].id, fv.getAttribute("aria-pressed") !== "true");
+    // มีเพลงเล่นอยู่: ปุ่มขวา = เล่นทันที (แทรกเพลงที่เล่นอยู่) / ยังไม่มี: เพิ่มเข้าคิว (ซึ่งจะเล่นเลย)
+    el.querySelector(".qadd").onclick = () => nowPlaying() ? openSong(mine(items[k])) : queueOp("add", {item: mine(items[k])});
+    el.onkeydown = (e) => { if (e.key === "Enter" && e.target === el) open(); };
+    const del = el.querySelector(".del");
+    if (del) del.onclick = async () => {
+      if (!del.classList.contains("confirm")) { del.classList.add("confirm"); del.textContent = "กดอีกครั้งเพื่อลบ"; setTimeout(() => { del.classList.remove("confirm"); del.textContent = "ลบ"; }, 3000); return; }
+      try { await api(`/api/songs/${items[k].id}`, {method: "DELETE"}); refreshLibrary(); } catch (e) { del.textContent = e.message; }
+    };
+  });
+}
+$("searchForm").onsubmit = async (e) => {
+  e.preventDefault();
+  hideSuggest();
+  const q = $("q").value.trim(); if (!q) return;
+  showTab("search");
+  const R = $("results");
+  R.innerHTML = '<div class="empty">กำลังค้นหา…</div>';
+  try {
+    const items = await api(`/api/search?q=${encodeURIComponent(q)}`);
+    if (!items.length) { R.innerHTML = '<div class="empty">ไม่พบเพลง ลองคำค้นอื่น</div>'; return; }
+    R.innerHTML = items.map(it => itemHTML(it, false)).join("");
+    bindItems(R, items); markQueued();
+    if (REMOTE && matchMedia("(max-width: 900px)").matches) $("tabSearch").scrollIntoView({behavior: "smooth"});
+  } catch (err) { R.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+};
+let libHintSticky = false;
+// คลังเพลง: ทั้งหมด (เปิดล่าสุดก่อน) / เพลงโปรด / ร้องบ่อย / ร้องล่าสุด
+let libView = store.get("libView", "all"), favs = new Set();
+if (!["all", "fav", "top", "recent"].includes(libView)) libView = "all";
+const LIB_EMPTY = {
+  all: "", fav: "ยังไม่มีเพลงโปรด กดรูปหัวใจที่เพลงในคลัง หรือข้างชื่อเพลงที่กำลังเล่น",
+  top: "ยังไม่มีประวัติการร้อง เพลงที่เล่นไปเกินครึ่งเพลงจะนับเป็นร้องหนึ่งครั้ง", recent: "ยังไม่มีประวัติการร้อง เพลงที่เล่นไปเกินครึ่งเพลงจะนับเป็นร้องหนึ่งครั้ง",
+};
+function libFilter(songs){
+  if (libView === "fav") return songs.filter(s => s.fav).sort((a, b) => b.sung_at - a.sung_at || b.played - a.played);
+  if (libView === "top") return songs.filter(s => s.plays).sort((a, b) => b.plays - a.plays || b.sung_at - a.sung_at);
+  if (libView === "recent") return songs.filter(s => s.sung_at).sort((a, b) => b.sung_at - a.sung_at);
+  return songs;
+}
+function ago(ts){
+  const m = (Date.now() / 1000 - ts) / 60;
+  return m < 2 ? "ร้องเมื่อสักครู่" : m < 60 ? `ร้องเมื่อ ${Math.round(m)} นาทีที่แล้ว` : m < 1440 ? `ร้องเมื่อ ${Math.round(m / 60)} ชั่วโมงที่แล้ว`
+       : m < 2880 ? "ร้องเมื่อวาน" : `ร้องเมื่อ ${Math.round(m / 1440)} วันที่แล้ว`;
+}
+function renderLibView(){ $("libView").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === libView)); }
+$("libView").onclick = (e) => {
+  const b = e.target.closest("button[data-v]"); if (!b) return;
+  libView = b.dataset.v; store.set("libView", libView); renderLibView(); refreshLibrary();
+};
+renderLibView();
+function renderFavBtn(){
+  const cur = nowPlaying(), b = $("favBtn"), on = !!cur && favs.has(cur.id);
+  b.setAttribute("aria-pressed", on); b.title = on ? "เอาออกจากเพลงโปรด" : "เพิ่มในเพลงโปรด";
+}
+async function setFav(id, on){
+  try { await api(`/api/songs/${id}/fav`, {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({on})}); }
+  catch (e) { toast(e.message); return; }
+  if (on) favs.add(id); else favs.delete(id);
+  renderFavBtn(); refreshLibrary();
+  toast(on ? "เพิ่มในเพลงโปรดแล้ว (เพลงโปรดจะไม่ถูกลบออกจากคลังอัตโนมัติ)" : "เอาออกจากเพลงโปรดแล้ว");
+}
+$("favBtn").onclick = () => { const cur = nowPlaying(); if (cur) setFav(cur.id, !favs.has(cur.id)); };
+async function refreshLibrary(){
+  try {
+    const {songs, total_mb, max_gb, model: mi} = await api("/api/library");
+    renderModel(mi);
+    favs = new Set(songs.filter(s => s.fav).map(s => s.id)); renderFavBtn();
+    const L = $("library"), shown = libFilter(songs);
+    L.innerHTML = shown.length ? shown.map(it => itemHTML(it, true)).join("")
+      : `<div class="empty">${!songs.length ? "ยังไม่มีเพลงในคลัง เพลงที่เคยเปิดจะเก็บไว้ตรงนี้ เปิดซ้ำได้ทันทีไม่ต้องแยกใหม่" : LIB_EMPTY[libView]}</div>`;
+    bindItems(L, shown); markQueued();
+    const size = (mb) => mb >= 1000 ? (mb / 1000).toFixed(1) + " GB" : Math.round(mb) + " MB";
+    $("libUsage").textContent = `${songs.length} เพลง · ${size(total_mb)}`;
+    const sel = $("libLimit");
+    if (![...sel.options].some(o => +o.value === max_gb)) sel.add(new Option(`${max_gb} GB`, max_gb));
+    sel.value = String(max_gb);
+    const pct = max_gb ? Math.min(100, total_mb / (max_gb * 1000) * 100) : 0;
+    $("libBar").style.width = pct + "%";
+    $("libBar").classList.toggle("high", pct > 85);
+    $("libBar").parentElement.hidden = !max_gb;
+    if (!libHintSticky) $("libHint").hidden = !(max_gb && pct > 80);  // ใกล้เต็มค่อยบอกว่าจะลบเพลงเก่าเอง
+  } catch {}
+}
+$("libLimit").onchange = async (e) => {
+  const max_gb = +e.target.value;
+  try {
+    const r = await api("/api/settings", {method: "PUT", headers: {"Content-Type": "application/json"}, body: JSON.stringify({max_gb})});
+    libHintSticky = true; $("libHint").hidden = false;
+    $("libHint").textContent = r.removed.length
+      ? `ลบเพลงที่ไม่ได้เปิดนานที่สุดออก ${r.removed.length} เพลง ให้อยู่ในเพดาน`
+      : (max_gb ? "เกินเพดานแล้วจะลบเพลงที่ไม่ได้เปิดนานที่สุดเอง เปิดใหม่ได้เสมอ (รอแยกเสียงใหม่ ~6 วิ)" : "ไม่จำกัดขนาด คลังจะโตขึ้นเรื่อย ๆ ลบเองได้ที่ปุ่ม \"ลบ\"");
+  } catch (err) { $("libHint").textContent = err.message; }
+  refreshLibrary();
+};
+function showTab(t){
+  const tabs = {search: ["tabSearch", "results"], lib: ["tabLib", "library"], queue: ["tabQueue", "queueList"]};
+  for (const [k, [b, l]] of Object.entries(tabs)) { $(b).setAttribute("aria-selected", k === t); $(l).hidden = k !== t; }
+  $("libFoot").hidden = t !== "lib";
+  $("libView").hidden = t !== "lib";
+  $("modelBox").hidden = t !== "lib";
+  $("randSrc").hidden = t !== "queue";
+  if (t !== "lib") $("redoBtn").hidden = true;
+  if (t === "lib") refreshLibrary();
+}
+$("tabSearch").onclick = () => showTab("search");
+$("tabLib").onclick = () => showTab("lib");
+$("tabQueue").onclick = () => showTab("queue");
+
+/* ------------------------------------------------------------ queue */
+// คิวอยู่ที่จอหลัก (เก็บใน localStorage) แล้วส่งให้รีโมตพร้อมสถานะ; รีโมตสั่งแก้คิวผ่านคำสั่ง "queue"
+const VID_RE = /^[A-Za-z0-9_-]{11}$/;
+const slim = (it) => ({id: String(it.id), title: String(it.title || it.id).slice(0, 300), channel: String(it.channel || "").slice(0, 200),
+                       duration: +it.duration || 0, thumbnail: `https://i.ytimg.com/vi/${it.id}/mqdefault.jpg`,
+                       ...(it.singer ? {singer: String(it.singer).slice(0, 24)} : {})});
+// ชื่อผู้ร้องของเครื่องนี้ (แต่ละมือถือตั้งของตัวเอง) ติดไปกับเพลงที่เครื่องนี้เลือก
+const mySinger = () => ($("singer")?.value || "").trim().slice(0, 24);
+const mine = (it) => ({...slim(it), singer: mySinger()});
+const queue = {items: REMOTE ? [] : store.get("queue", []).filter(it => it && VID_RE.test(it.id) && it.key), prepared: null,
+               random: !REMOTE && store.get("random", false), randomNext: null,
+               src: REMOTE ? "mix" : store.get("randomSrc", "mix")};  // mix = คลัง + เพลงแนวเดียวกันจาก YouTube, lib = คลังเท่านั้น
+let qSeq = 0;
+const RAND_SRC = {mix: "คลัง + YouTube", lib: "คลังเท่านั้น", fav: "เพลงโปรด"};
+function queueOp(op, a = {}){
+  if (REMOTE) {
+    remoteCmd("queue", {op, ...a});
+    if (op === "add" && a.item && nowPlaying()) toast(`เพิ่ม "${a.item.title}" ลงคิวแล้ว`, {action: "ดูคิว", run: () => showTab("queue")});
+    return;
+  }
+  const Q = queue.items, idx = Q.findIndex(it => it.key === a.key);
+  if (op === "add") {
+    if (!a.item || !VID_RE.test(a.item.id || "")) return;
+    const item = slim(a.item);
+    if (!player.song) { openSong(item); return; }  // ยังไม่มีเพลงเล่นอยู่: เล่นเลย
+    Q.push({...item, key: Date.now().toString(36) + "-" + qSeq++});
+    toast(`เพิ่ม "${item.title}" ลงคิวแล้ว · ลำดับที่ ${Q.length}`, {action: "ดูคิว", run: () => showTab("queue")});
+  } else if (op === "remove" && idx >= 0) {
+    Q.splice(idx, 1);
+  } else if (op === "move" && idx >= 0) {
+    const j = idx + (a.dir < 0 ? -1 : 1);
+    if (j >= 0 && j < Q.length) [Q[idx], Q[j]] = [Q[j], Q[idx]];
+  } else if (op === "play" && idx >= 0) {
+    const [it] = Q.splice(idx, 1); openSong(it);
+  } else if (op === "next") {
+    playNext(); return;
+  } else if (op === "clear") {
+    Q.length = 0;
+  } else if (op === "random") {
+    queue.random = !!a.on; store.set("random", queue.random);
+    if (RAND_SRC[a.src]) { queue.src = a.src; store.set("randomSrc", a.src); }
+    queue.randomNext = null;
+    toast(!queue.random ? "ปิดสุ่มเพลง" : queue.src === "mix" ? "คิวหมดแล้วจะสุ่มเพลงแนวเดียวกันจาก YouTube และเพลงในคลัง"
+          : queue.src === "fav" ? "คิวหมดแล้วจะสุ่มจากเพลงโปรด" : "คิวหมดแล้วจะสุ่มเพลงจากคลัง");
+  }
+  queueChanged();
+}
+async function playNext(){
+  let it = queue.items.shift();
+  if (!it && queue.random) it = queue.randomNext || await pickRandom();
+  queue.randomNext = null;
+  queueChanged();
+  if (it) openSong(it);
+}
+// สุ่มเพลงถัดไป ไม่ซ้ำเพลงที่เพิ่งเล่น
+//   คลัง: เลือกเพลงที่แยกเสร็จแล้วก่อน (เล่นได้ทันที)
+//   YouTube: เพลงใน YouTube Mix ของเพลงที่เล่นอยู่ (แนวเดียวกัน ได้เพลงใหม่ ๆ ที่ยังไม่เคยเปิด)
+//   โหมด mix สุ่มจาก YouTube 60% / คลัง 40% ถ้าแหล่งหนึ่งไม่มีเพลงก็ใช้อีกแหล่ง
+const recent = [];
+const randItem = (a) => a[Math.floor(Math.random() * a.length)];
+async function randomFromLibrary(favOnly){
+  let {songs} = await api("/api/library");
+  if (favOnly === true) songs = songs.filter(s => s.fav);
+  const cur = player.song?.id;
+  let pool = songs.filter(s => s.id !== cur && !recent.includes(s.id));
+  if (!pool.length) pool = songs.filter(s => s.id !== cur);
+  const ready = pool.filter(s => s.complete);
+  const from = ready.length ? ready : pool;
+  return from.length ? {...slim(randItem(from)), src: "lib"} : null;
+}
+async function randomFromYouTube(){
+  const cur = player.song?.id; if (!cur) return null;
+  const items = await api(`/api/related/${cur}`);
+  const skip = new Set([...recent, ...queue.items.map(q => q.id)]);
+  const pool = items.filter(it => !skip.has(it.id)).slice(0, 15);  // ต้น ๆ รายการตรงแนวกว่า
+  return pool.length ? {...slim(randItem(pool)), src: "yt"} : null;
+}
+async function pickRandom(){
+  const order = queue.src === "mix" && Math.random() < 0.6 ? [randomFromYouTube, randomFromLibrary]
+              : queue.src === "mix" ? [randomFromLibrary, randomFromYouTube]
+              : queue.src === "fav" ? [() => randomFromLibrary(true)] : [randomFromLibrary];
+  for (const f of order) { try { const it = await f(); if (it) return it; } catch {} }
+  return null;
+}
+function rememberPlayed(id){
+  const i = recent.indexOf(id); if (i >= 0) recent.splice(i, 1);
+  recent.push(id); if (recent.length > 15) recent.shift();
+}
+// คิวว่างและเปิดสุ่ม: สุ่มเพลงถัดไปไว้ล่วงหน้า (แสดงใน "ถัดไป" และให้เซิร์ฟเวอร์เตรียมไว้)
+async function ensureRandomNext(){
+  if (REMOTE || !queue.random || queue.items.length || queue.randomNext || !player.song || ensureRandomNext.busy) return;
+  ensureRandomNext.busy = true;
+  const it = await pickRandom();
+  ensureRandomNext.busy = false;
+  if (!it || !queue.random || queue.items.length) return;
+  queue.randomNext = it;
+  queueChanged();
+}
+function queueChanged(){
+  if (!REMOTE) { store.set("queue", queue.items); prefetchNext(); }
+  renderQueue(); pushStateSoon();
+}
+// เพลงที่เล่นอยู่แยกเสียงเสร็จแล้ว: ให้เซิร์ฟเวอร์เริ่มดึง+แยกเพลงถัดไปเลย พอถึงคิวจะเล่นได้ทันที
+function prefetchNext(){
+  ensureRandomNext();
+  const next = queue.items[0] || queue.randomNext;
+  if (REMOTE || !next || player.song?.stage !== "done" || queue.prepared === next.id || next.id === player.song?.id) return;
+  queue.prepared = next.id;
+  fetch(`/api/songs/${next.id}/prepare`, {method: "POST"}).catch(() => { queue.prepared = null; });
+}
+// เพลงที่จอหลักกำลังเล่น (รีโมตดูจากสถานะที่จอหลักส่งมา)
+function nowPlaying(){ return REMOTE ? hub.state?.song || null : player.song; }
+// คลิกเพลงในรายการ: ยังไม่มีเพลงเล่น = เล่นเลย, มีแล้ว = ต่อคิว
+function pickSong(it){
+  const cur = nowPlaying(), item = mine(it);
+  if (!cur) { openSong(item); return; }
+  if (cur.id === item.id) { toast(`กำลังเล่น "${item.title}" อยู่แล้ว`); return; }
+  const i = queue.items.findIndex(q => q.id === item.id);
+  if (i >= 0) { toast(`"${item.title}" อยู่ในคิวแล้ว (ลำดับที่ ${i + 1})`, {action: "ดูคิว", run: () => showTab("queue")}); return; }
+  queueOp("add", {item});
+}
+function markQueued(){
+  const pos = new Map(); queue.items.forEach((it, i) => { if (!pos.has(it.id)) pos.set(it.id, i + 1); });
+  const cur = nowPlaying()?.id;
+  document.querySelectorAll(".item").forEach(el => {
+    const b = el.querySelector(".qadd"); if (!b) return;
+    const id = el.dataset.id, n = pos.get(id), playing = id === cur;
+    b.classList.toggle("in", !!n && !cur);
+    b.disabled = playing;
+    b.textContent = playing ? "กำลังเล่น" : cur ? "เล่นทันที" : n ? "✓ ในคิว" : "+ คิว";
+    b.title = playing ? "" : cur ? "หยุดเพลงที่เล่นอยู่แล้วเล่นเพลงนี้เลย" : "เพิ่มเข้าคิว";
+    el.title = cur && !playing ? "คลิกเพื่อเพิ่มเข้าคิว" : "";
+    let tag = el.querySelector(".qtag");
+    if (n && !playing) {
+      if (!tag) { tag = document.createElement("span"); tag.className = "chip qtag"; el.querySelector(".s").prepend(tag); }
+      tag.textContent = `คิวที่ ${n}`;
+    } else tag?.remove();
+  });
+}
+function renderQueue(){
+  const Q = queue.items, n = Q.length;
+  $("qCount").hidden = !n; $("qCount").textContent = n;
+  const rn = !n && queue.random ? queue.randomNext : null;
+  $("nextBtn").disabled = !n && !queue.random;
+  $("randBtn").setAttribute("aria-pressed", queue.random);
+  $("randBtn").title = queue.random ? `สุ่มเพลงเมื่อคิวหมด (${RAND_SRC[queue.src]}): เปิดอยู่ กดเพื่อปิด` : "สุ่มเพลงเมื่อคิวหมด: ปิดอยู่ กดเพื่อเปิด";
+  const rs = $("randSrc");
+  rs.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.src === (queue.random ? queue.src : "off")));
+  const up = $("upNext");
+  up.hidden = !(n || rn) || !nowPlaying();
+  if (n) up.innerHTML = `ถัดไป: <b>${esc(Q[0].title)}</b>${Q[0].singer ? ` · ร้องโดย ${esc(Q[0].singer)}` : ""}${n > 1 ? ` · และอีก ${n - 1} เพลง` : ""}`;
+  else if (rn) up.innerHTML = `ถัดไป (สุ่ม${rn.src === "yt" ? "จาก YouTube" : "จากคลัง"}): <b>${esc(rn.title)}</b>`;
+  const L = $("queueList");
+  if (!n) { L.innerHTML = `<div class="empty">ยังไม่มีเพลงในคิว<br>ระหว่างมีเพลงเล่นอยู่ คลิกเพลงในผลการค้นหาหรือคลังเพลงเพื่อต่อคิว</div>`; markQueued(); return; }
+  L.innerHTML = `<div class="qhead"><span>${n} เพลงรอเล่น</span><button data-act="clear">ล้างคิว</button></div>` +
+    Q.map((it, i) => `<div class="qitem" data-key="${esc(it.key)}">
+      <span class="n">${i + 1}</span><img src="${esc(it.thumbnail)}" alt="" loading="lazy">
+      <div><div class="t">${esc(it.title)}</div><div class="s">${it.singer ? `<b class="who">${esc(it.singer)}</b> · ` : ""}${esc(it.channel)}${it.duration ? " · " + fmt(it.duration) : ""}</div></div>
+      <div class="acts">
+        <button data-act="up" title="เลื่อนขึ้น" ${i === 0 ? "disabled" : ""}>↑</button>
+        <button data-act="down" title="เลื่อนลง" ${i === n - 1 ? "disabled" : ""}>↓</button>
+        <button data-act="play" title="เล่นเลย">▶</button>
+        <button data-act="remove" class="rm" title="เอาออกจากคิว">✕</button>
+      </div></div>`).join("");
+  markQueued();
+}
+$("queueList").onclick = (e) => {
+  const b = e.target.closest("button[data-act]"); if (!b) return;
+  const key = b.closest(".qitem")?.dataset.key, act = b.dataset.act;
+  if (act === "clear") queueOp("clear");
+  else if (act === "up" || act === "down") queueOp("move", {key, dir: act === "up" ? -1 : 1});
+  else queueOp(act, {key});
+};
+$("nextBtn").onclick = () => queueOp("next");
+$("randBtn").onclick = () => queueOp("random", {on: !queue.random});
+$("randSrc").onclick = (e) => {
+  const b = e.target.closest("button[data-src]"); if (!b) return;
+  const src = b.dataset.src;
+  queueOp("random", src === "off" ? {on: false} : {on: true, src});
+};
+
+/* ------------------------------------------------------------ search suggestions (หน่วง 500ms หลังหยุดพิมพ์) */
+const sug = {timer: null, ctl: null, opts: [], sel: -1};
+function hideSuggest(){
+  clearTimeout(sug.timer); sug.ctl?.abort(); sug.ctl = null;
+  $("suggest").hidden = true; $("q").setAttribute("aria-expanded", "false"); sug.opts = []; sug.sel = -1;
+}
+$("q").addEventListener("input", () => {
+  clearTimeout(sug.timer);
+  const q = $("q").value.trim();
+  if (!q) { hideSuggest(); return; }
+  sug.timer = setTimeout(() => fetchSuggest(q), 500);
+});
+async function fetchSuggest(q){
+  sug.ctl?.abort();
+  const ctl = sug.ctl = new AbortController();
+  try {
+    const r = await api(`/api/suggest?q=${encodeURIComponent(q)}&hl=${i18n.lang}`, {signal: ctl.signal});
+    if (ctl !== sug.ctl || $("q").value.trim() !== q || document.activeElement !== $("q")) return;
+    renderSuggest(q, r);
+  } catch {}
+}
+function renderSuggest(q, r){
+  sug.opts = [...(r.library || []).map(item => ({type: "song", item})), ...(r.queries || []).map(text => ({type: "q", text}))];
+  sug.sel = -1;
+  const box = $("suggest");
+  if (!sug.opts.length) { hideSuggest(); return; }
+  const hl = (t) => t.toLowerCase().startsWith(q.toLowerCase()) ? esc(t.slice(0, q.length)) + "<b>" + esc(t.slice(q.length)) + "</b>" : esc(t);
+  let html = "", k = 0;
+  if (r.library?.length) html += `<div class="sh">ในคลัง · ${nowPlaying() ? "เลือกเพื่อต่อคิว" : "เล่นได้ทันที"}</div>`;
+  for (const o of sug.opts) {
+    if (o.type === "q" && k === (r.library?.length || 0)) html += '<div class="sh">คำค้นแนะนำ</div>';
+    html += o.type === "song"
+      ? `<div class="opt" role="option" data-k="${k}"><img src="${esc(o.item.thumbnail)}" alt=""><div class="q">${esc(o.item.title)}<div class="sub">${esc(o.item.channel || "")}</div></div><button class="mini add" data-add="${k}">+ คิว</button></div>`
+      : `<div class="opt" role="option" data-k="${k}"><span class="ic" aria-hidden="true">⌕</span><span class="q">${hl(o.text)}</span></div>`;
+    k++;
+  }
+  box.innerHTML = html; box.hidden = false; $("q").setAttribute("aria-expanded", "true");
+}
+function chooseSuggest(k){
+  const o = sug.opts[k]; if (!o) return;
+  hideSuggest();
+  if (o.type === "song") { pickSong(o.item); $("q").blur(); }
+  else { $("q").value = o.text; $("searchForm").requestSubmit(); }
+}
+$("suggest").addEventListener("mousedown", (e) => e.preventDefault());  // ไม่ให้ช่องค้นหาเสียโฟกัสก่อนคลิกเสร็จ
+$("suggest").onclick = (e) => {
+  const add = e.target.closest("[data-add]");
+  if (add) { const o = sug.opts[+add.dataset.add]; if (o) queueOp("add", {item: mine(o.item)}); hideSuggest(); return; }
+  const opt = e.target.closest(".opt"); if (opt) chooseSuggest(+opt.dataset.k);
+};
+$("q").addEventListener("keydown", (e) => {
+  if ($("suggest").hidden) return;
+  const n = sug.opts.length;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    // วนจาก -1 (ไม่เลือก) ไปถึงตัวสุดท้าย
+    sug.sel = (sug.sel + 1 + (e.key === "ArrowDown" ? 1 : -1) + n + 1) % (n + 1) - 1;
+    $("suggest").querySelectorAll(".opt").forEach((el, i) => el.setAttribute("aria-selected", i === sug.sel));
+    $("suggest").querySelector('.opt[aria-selected="true"]')?.scrollIntoView({block: "nearest"});
+  } else if (e.key === "Enter" && sug.sel >= 0) {
+    e.preventDefault(); chooseSuggest(sug.sel);
+  } else if (e.key === "Escape") {
+    hideSuggest();
+  }
+});
+// คลิกเข้าช่องค้นหา = เลือกข้อความทั้งหมด พิมพ์คำใหม่ทับได้เลย (คลิกซ้ำตอนอยู่ในช่องแล้ว = วางเคอร์เซอร์ตามปกติ)
+$("q").addEventListener("mousedown", (e) => {
+  if (document.activeElement === $("q") || !$("q").value) return;
+  e.preventDefault(); $("q").focus(); $("q").select();
+});
+$("q").addEventListener("focus", () => $("q").select());
+$("qClear").onclick = () => { $("q").value = ""; hideSuggest(); $("q").focus(); };
+$("q").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("q")) hideSuggest(); }, 120));
+
+/* ------------------------------------------------------------ theme */
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#f6f3fa" : "#0b0a10";
+  $("themeBtn").innerHTML = t === "light"
+    ? '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>'
+    : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
+  $("themeBtn").title = t === "light" ? "เปลี่ยนเป็นธีมมืด" : "เปลี่ยนเป็นธีมสว่าง";
+}
+applyTheme(document.documentElement.dataset.theme || "dark");
+$("themeBtn").onclick = () => {
+  const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+  store.set("theme", t); applyTheme(t);
+};
+// ภาษา: แต่ละเครื่องเลือกเอง (มือถือเป็นภาษาเยอรมัน จอหลักเป็นภาษาไทยก็ได้) ข้อความแปลอยู่ใน i18n.js
+const renderLang = () => { $("langBtn").textContent = i18n.lang.toUpperCase(); };
+renderLang();
+$("langBtn").onclick = () => i18n.setLang(i18n.lang === "th" ? "de" : "th");
+window.addEventListener("langchange", renderLang);
+
+/* ------------------------------------------------------------ remote control */
+// จอหลักส่งสถานะผ่าน WebSocket ทุก 1 วิ (และทันทีเมื่อมีอะไรเปลี่ยน) -> รีโมตแสดงตาม
+// รีโมตส่งคำสั่ง -> เซิร์ฟเวอร์ส่งต่อให้จอหลัก
+const notice = {text: "", t: null};
+// แจ้งเตือนสั้น ๆ มุมล่าง หายเองใน 3.5 วิ (มีปุ่มทำต่อได้ เช่น "ดูคิว")
+function toast(text, opt = {}){
+  const box = $("toasts"), el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = `<span>${esc(text)}</span>`;
+  if (opt.action) {
+    const b = document.createElement("button"); b.textContent = opt.action;
+    b.onclick = () => { opt.run?.(); el.remove(); };
+    el.appendChild(b);
+  }
+  box.appendChild(el);
+  while (box.children.length > 3) box.firstElementChild.remove();
+  requestAnimationFrame(() => el.classList.add("in"));
+  setTimeout(() => { el.classList.remove("in"); setTimeout(() => el.remove(), 250); }, 3500);
+}
+function flash(text){
+  notice.text = text; clearTimeout(notice.t);
+  notice.t = setTimeout(() => { notice.text = ""; renderStatus(); }, 3500);
+  renderStatus();
+}
+let lastMixSent = 0, lastNudge = 0, mixTimer = null, pushTimer = null;
+
+const hub = {
+  ws: null, presence: null, retry: 0, state: null, at: 0,
+  connect(){
+    if (this.ws && this.ws.readyState <= 1) return;
+    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+    this.ws = ws;
+    ws.onopen = () => { this.retry = 0; this.send({type: "hello", role: MODE}); pushStateSoon(); renderLink(); };
+    ws.onmessage = (e) => { let m; try { m = JSON.parse(e.data); } catch { return; } onHubMessage(m); };
+    ws.onclose = () => {
+      if (this.ws !== ws) return;
+      this.ws = null; this.presence = null; renderLink();
+      setTimeout(() => this.connect(), Math.min(5000, 500 * 2 ** this.retry++));
+    };
+  },
+  send(o){
+    if (this.ws && this.ws.readyState === 1) { this.ws.send(JSON.stringify(o)); return true; }
+    return false;
+  },
+};
+document.addEventListener("visibilitychange", () => { if (!document.hidden) hub.connect(); });
+
+function remoteCmd(cmd, args){
+  if (!hub.send({type: "cmd", cmd, args: args || {}})) flash("ยังไม่ได้เชื่อมต่อเซิร์ฟเวอร์ กำลังลองใหม่…");
+  else if (!hub.presence?.has_main) flash("ไม่พบจอหลัก เปิดโปรแกรมบน Mac (โหมดจอหลัก) ก่อน");
+}
+function sendMix(){
+  lastMixSent = performance.now();
+  if (mixTimer) return;
+  mixTimer = setTimeout(() => { mixTimer = null; lastMixSent = performance.now(); remoteCmd("mix", {mix}); }, 60);
+}
+
+function playerState(){
+  const s = player.song, m = player.meta || {};
+  const status = lastStatus ? {...lastStatus} : null;
+  if (status) delete status.meta;
+  return {
+    song: s ? {id: s.id, title: m.title || "", channel: m.channel || "", duration: s.duration, singer: m.singer || "",
+               thumbnail: m.thumbnail || `https://i.ytimg.com/vi/${s.id}/mqdefault.jpg`} : null,
+    playing: player.playing, waiting: player.waiting, autoplay, pos: s ? player.pos() : 0,
+    n_chunks: s?.n_chunks || 0, ready: s ? [...s.ready] : [], stage: s?.stage || null,
+    mix, status, lyricsOffset: lyrics.offset, tune: {key: tune.key, rate: tune.rate}, rate: player.playing ? tune.rate : 1,
+    guide: {on: guide.on, active: guide.active}, queue: queue.items, random: queue.random, randomSrc: queue.src, randomNext: queue.randomNext,
+    needsTap: !!(ctx && ctx.state !== "running" && (player.playing || player.waiting || autoplay)),
+  };
+}
+function pushStateSoon(){
+  if (REMOTE || pushTimer) return;
+  pushTimer = setTimeout(() => { pushTimer = null; hub.send({type: "state", state: playerState()}); }, 50);
+}
+setInterval(() => { if (!REMOTE && player.song) pushStateSoon(); }, 1000);
+
+function onHubMessage(m){
+  if (m.type === "presence") { hub.presence = m; renderLink(); }
+  else if (m.type === "state" && REMOTE) applyRemoteState(m.state);
+  else if (m.type === "cmd" && !REMOTE) handleCmd(m.cmd, m.args || {});
+  else if (m.type === "error") flash(m.message);
+}
+
+function handleCmd(cmd, a){
+  const num = (v, lo, hi, d) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : d;
+  if (cmd === "open" && a.item && /^[A-Za-z0-9_-]{11}$/.test(a.item.id || "")) {
+    if (player.song?.id !== a.item.id) openSong(a.item);
+  } else if (cmd === "toggle") {
+    togglePlay();
+  } else if (cmd === "seek") {
+    seek(num(a.t, 0, 1e5, 0));
+  } else if (cmd === "mix" && a.mix) {
+    for (const s of STEMS) {
+      mix.levels[s.id] = num(a.mix.levels?.[s.id], 0, 150, mix.levels[s.id]);
+      mix.mute[s.id] = !!a.mix.mute?.[s.id];
+      mix.solo[s.id] = !!a.mix.solo?.[s.id];
+    }
+    mix.master = num(a.mix.master, 0, 150, mix.master);
+    syncFaders(); applyMix();
+  } else if (cmd === "queue" && typeof a.op === "string") {
+    queueOp(a.op, {item: a.item, key: typeof a.key === "string" ? a.key : undefined, dir: +a.dir, on: !!a.on, src: a.src});
+  } else if (cmd === "tune") {
+    setTune({key: num(a.key, -TUNE_KEY, TUNE_KEY, tune.key), rate: num(a.rate, TUNE_RATE[0], TUNE_RATE[1], tune.rate)});
+  } else if (cmd === "guide") {
+    setGuide(!!a.on);
+  } else if (cmd === "lyrics") {
+    lyrics.offset = num(a.offset, -60, 60, 0); updateOffsetLabel(); lyrics.idx = -2;
+  }
+  pushStateSoon();
+}
+
+function applyRemoteState(st){
+  const prevStage = player.song?.stage;
+  hub.state = st; hub.at = performance.now();
+  queue.items = Array.isArray(st?.queue) ? st.queue : [];
+  queue.random = !!st?.random; queue.src = RAND_SRC[st?.randomSrc] ? st.randomSrc : "mix"; queue.randomNext = st?.randomNext || null; renderQueue();
+  if (!st || !st.song) {
+    player.song = null; player.playing = player.waiting = false; autoplay = false; lastStatus = null;
+    $("nowTitle").textContent = ""; $("nowSub").textContent = "";
+    $("cover").hidden = false;
+    $("cover").innerHTML = `<span>${st ? "จอหลักยังไม่ได้เลือกเพลง เลือกเพลงจากรายการได้เลย" : "ไม่พบจอหลัก"}</span>`;
+    $("play").disabled = true;
+    lyrics.reset(); $("lyricsBody").innerHTML = '<div class="lyrics-msg">เนื้อเพลงจะขึ้นตรงนี้เมื่อจอหลักเล่นเพลง</div>';
+    updatePlayIcon(); drawReady(); drawProgress();
+    return;
+  }
+  if (player.song?.id !== st.song.id) {
+    player.song = {id: st.song.id, duration: st.song.duration, n_chunks: 0, chunk_sec: 10, ready: new Set(), stage: st.stage};
+    showMeta(st.song);
+    $("cover").hidden = false;
+    $("cover").innerHTML = `<img src="${esc(st.song.thumbnail)}" alt=""><span></span>`;
+    setArt(st.song.thumbnail);
+    document.querySelectorAll(".item").forEach(el => el.classList.toggle("current", el.dataset.id === st.song.id));
+    lyrics.reset(); loadLyrics();
+  }
+  Object.assign(player.song, {duration: st.song.duration || player.song.duration, n_chunks: st.n_chunks,
+                              stage: st.stage, ready: new Set(st.ready)});
+  player.playing = st.playing; player.waiting = st.waiting; autoplay = st.autoplay;
+  lastStatus = st.status;
+  // ระหว่างที่ผู้ใช้กำลังเลื่อน slider บนรีโมต ไม่เอาค่าจากจอหลักมาทับ
+  if (st.mix && performance.now() - lastMixSent > 1200) {
+    Object.assign(mix.levels, st.mix.levels); mix.mute = {...st.mix.mute}; mix.solo = {...st.mix.solo}; mix.master = st.mix.master;
+    syncFaders(); applyMix(true, {send: false});
+  }
+  if (st.tune && performance.now() - lastTuneSent > 1200) { tune.key = st.tune.key; tune.rate = st.tune.rate; }
+  renderTune();
+  if (typeof st.lyricsOffset === "number" && performance.now() - lastNudge > 1500 && st.lyricsOffset !== lyrics.offset) {
+    lyrics.offset = st.lyricsOffset; updateOffsetLabel(); lyrics.idx = -2;
+  }
+  if (st.stage === "done" && prevStage && prevStage !== "done") refreshLibrary();
+  $("play").disabled = false;
+  updatePlayIcon(); drawReady(); drawProgress();
+}
+
+function renderLink(){
+  const p = hub.presence, el = $("link");
+  let text, cls = "ok";
+  if (!hub.ws || !p) { text = "ไม่ได้เชื่อมต่อ"; cls = "bad"; }
+  else if (REMOTE) { text = p.has_main ? "เชื่อมกับจอหลักแล้ว" : "ไม่พบจอหลัก"; if (!p.has_main) cls = "bad"; }
+  else if (p.is_main) text = p.remotes ? `จอหลัก · รีโมต ${p.remotes} เครื่อง` : "จอหลัก";
+  else { text = "มีเครื่องอื่นเป็นจอหลัก"; cls = "warn"; }
+  $("linkText").textContent = text;
+  el.title = text;  // จอแคบโชว์แค่จุดสี
+  el.dataset.state = cls;
+  $("claimBtn").hidden = REMOTE || !p || p.is_main;
+}
+$("claimBtn").onclick = () => hub.send({type: "claim"});
+if (REMOTE) { const b = $("modeBtn"); b.textContent = "ใช้เป็นจอหลัก"; b.title = "ใช้เครื่องนี้เป็นจอหลัก"; }
+else {  // บนจอหลักแทบไม่ได้ใช้: เป็นไอคอนเล็ก ๆ ไม่แย่งความสนใจ
+  const b = $("modeBtn");
+  b.className = "icon-btn"; b.title = "ใช้เครื่องนี้เป็นรีโมต"; b.setAttribute("aria-label", "ใช้เครื่องนี้เป็นรีโมต");
+  b.innerHTML = '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5z"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M11 18.5h2"/></svg>';
+}
+$("modeBtn").onclick = () => {
+  const next = REMOTE ? "player" : "remote";
+  store.set("mode", next);
+  location.hash = next;  // อัปเดตลิงก์ด้วย ไม่งั้น #remote เดิมจะบังคับกลับ
+  location.reload();
+};
+
+// จอหลักที่ถูกรีโมตสั่งเล่นโดยยังไม่เคยแตะหน้าจอ: เบราว์เซอร์จะยังไม่ยอมเปิดเสียง ต้องให้แตะหนึ่งครั้ง
+setInterval(() => {
+  if (REMOTE) return;
+  const need = !!(ctx && ctx.state !== "running" && (player.playing || player.waiting || autoplay));
+  $("unlock").hidden = !need;
+}, 300);
+$("unlock").onclick = () => { ctx?.resume(); $("unlock").hidden = true; pushStateSoon(); };
+
+if (REMOTE) {
+  $("cover").innerHTML = "<span>โหมดรีโมต: เลือกเพลงจากรายการ แล้วเพลงจะเล่นที่จอหลัก</span>";
+}
+hub.connect();
+renderLink();
+
+buildMixer();
+refreshLibrary();
+renderQueue();
+renderTune();
+if (!REMOTE && store.get("guide", false)) setGuide(true);
+$("singer").value = store.get("singer", "");
+$("singer").oninput = () => store.set("singer", mySinger());
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>

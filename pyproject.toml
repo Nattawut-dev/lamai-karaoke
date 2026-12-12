@@ -1,0 +1,25 @@
+[project]
+name = "lamai-karaoke"
+version = "0.1.0"
+description = "คาราโอเกะส่วนตัวบน Mac: ดึงเพลงจาก YouTube แล้วใช้ AI แยกเสียงร้องออก"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "yt-dlp>=2026.8.19",
+    "demucs==4.0.1",
+    # เราใช้ demucs แค่ get_model/apply_model และเขียนไฟล์เองด้วย soundfile จึงใช้ torch ใหม่ได้
+    # (audio-separator สำหรับโมเดล RoFormer ต้องการ torch 2.13+)
+    "torch>=2.13",
+    "audio-separator[cpu]>=0.48",
+    "soundfile>=0.12",
+    "audioread>=3.1.0",
+    "segno>=1.6.6",
+    "mlx-whisper>=0.4.3 ; platform_machine == 'arm64' and sys_platform == 'darwin'",
+]
+
+[tool.uv]
+package = false
+# torchaudio หยุดออกรุ่นที่ 2.11 (ใช้กับ torch 2.13+ ไม่ได้) และส่วนของ demucs ที่เราเรียก (get_model/apply_model)
+# ไม่ได้ import torchaudio เลย จึงตัดออกจากการติดตั้ง
+override-dependencies = ["torchaudio; sys_platform == 'never'"]
