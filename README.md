@@ -39,16 +39,43 @@ You are welcome to port it yourself (fork it — the MIT license allows this). M
 
 ตอนนี้รองรับเฉพาะ **macOS** เท่านั้น ไม่มีแผนทำเวอร์ชัน Windows/Linux ถ้าต้องการ สามารถ fork ไปพัฒนาต่อเองได้ตามสัญญาอนุญาต MIT (ดูรายการที่ต้องแก้ด้านบน)
 
-## Run
+## Install & run / ติดตั้งและเปิดใช้งาน
 
 ```bash
+brew install uv ffmpeg
+git clone https://github.com/Nattawut-dev/lamai-karaoke.git
+cd lamai-karaoke
 ./start.sh
 ```
 
-Then open http://localhost:8765. Optional: `./mac/build.sh` builds a Dock app.
+The browser opens http://localhost:8765 automatically. The first run installs Python packages and
+downloads AI models (~3–4 GB), so it can take a while.
+Optional: `./mac/build.sh` builds **Lamai Karaoke.app** into `/Applications` so you can launch it from the Dock.
+
+ครั้งแรกจะติดตั้งไลบรารีและดาวน์โหลดโมเดล AI (~3–4 GB) อาจใช้เวลาสักพัก · ถ้าอยากเปิดจาก Dock ให้รัน `./mac/build.sh`
 
 By default the server only answers requests from this Mac and from your own Tailscale devices.
 Home Wi‑Fi access is opt‑in (`KARAOKE_ALLOW_LAN=1`). Do not expose it to the public internet.
+
+## Basic usage / วิธีใช้งานเบื้องต้น
+
+1. **Search** — type a song name or paste a YouTube link in the search box. / พิมพ์ชื่อเพลงหรือวางลิงก์ YouTube ในช่องค้นหา
+2. **Play** — click a result. Playback starts after a few seconds while the rest of the song is separated in the background. Songs are saved in the library, so next time they play instantly. / กดเลือกเพลง รอไม่กี่วินาทีก็เริ่มเล่น ส่วนที่เหลือแยกเสียงไปพร้อมกัน เพลงที่เคยเปิดจะเก็บในคลัง เปิดครั้งหน้าเล่นได้ทันที
+3. **Mix** — adjust each stem (lead vocals, backing vocals, drums, bass, guitar, piano, other) with its slider, Mute/Solo, or pick a preset: *Karaoke* (removes lead vocals, keeps backing vocals), *No vocals*, *Guide vocal*, *Drum / Guitar / Bass practice*, *Original*. / ปรับเสียงแต่ละช่องด้วยแถบเลื่อน ปุ่ม Mute/Solo หรือเลือกพรีเซ็ต เช่น คาราโอเกะ (ตัดนักร้องหลัก เก็บคอรัส) ไกด์ร้อง ซ้อมกลอง/กีตาร์/เบส
+4. **Key & speed** — change key ±6 semitones or speed 0.80–1.20× without restarting the song. / ปรับคีย์ ±6 ครึ่งเสียง และความเร็ว 0.80–1.20× ได้ระหว่างเล่น
+5. **Lyrics** — synced lyrics appear automatically (from LRCLIB, timed by AI). If timing is off, click the line currently being sung to re-sync. If no lyrics are found, search for them manually. / เนื้อเพลงขึ้นเองและวิ่งตามจังหวะ ถ้าไม่ตรงให้คลิกบรรทัดที่กำลังร้องเพื่อตั้งจังหวะใหม่ ถ้าไม่เจอเนื้อให้พิมพ์ค้นหาเอง
+6. **Queue** — press **+ คิว** on any song to queue it; songs play one after another and the next one is prepared in advance. Enter a singer name to show whose turn is next. / กด **+ คิว** เพื่อต่อคิว เพลงจะเล่นต่อกันเอง ใส่ชื่อผู้ร้องได้ จะขึ้นบนจอว่าถึงคิวใคร
+7. **Phone remote** — click the QR button and scan it with your phone to search, queue, and control the mixer from your phone. Works via Tailscale (default) or home Wi‑Fi. / กดปุ่ม QR แล้วสแกนด้วยมือถือ ใช้มือถือเป็นรีโมตค้นเพลง ต่อคิว และปรับเสียงได้ (ผ่าน Tailscale หรือ Wi‑Fi บ้าน)
+
+Other features: auto guide (uses the mic to bring back the original vocal when you stop singing), favorites, dark/light theme, Thai/German UI, and model selection at the bottom of the Library tab.
+ฟีเจอร์อื่น: ไกด์อัตโนมัติ (ใช้ไมค์ฟัง ถ้าเงียบจะเปิดเสียงร้องต้นฉบับช่วย) · เพลงโปรด · ธีมมืด/สว่าง · ภาษาไทย/เยอรมัน · เลือกโมเดลแยกเสียงได้ท้ายแท็บคลังเพลง
+
+### Tips / ปัญหาที่พบบ่อย
+
+- **No sound on first open** — click anywhere on the page once (browsers block audio until you interact). / ไม่มีเสียง: คลิกที่หน้าเว็บหนึ่งครั้ง
+- **YouTube downloads fail** — update yt-dlp: `uv lock --upgrade-package yt-dlp && uv sync`. / ดึงเพลงไม่ได้: อัปเดต yt-dlp ด้วยคำสั่งนี้
+- **Separation can't keep up** — switch to the faster "RoFormer" model in the Library tab. / แยกเสียงไม่ทัน: เปลี่ยนเป็นโมเดล "RoFormer"
+- Thai lyrics coverage on LRCLIB is limited; karaoke videos with on-screen lyrics work well as an alternative. / เนื้อเพลงไทยใน LRCLIB ยังไม่ครบ ใช้วิดีโอคาราโอเกะที่มีเนื้อบนจอแทนได้
 
 ## Legal notice / Disclaimer
 
