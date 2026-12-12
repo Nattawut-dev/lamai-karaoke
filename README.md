@@ -8,9 +8,9 @@ sing karaoke, keep a guide vocal, or practice an instrument. Lyrics are synced a
 
 ## Requirements
 
-- macOS on Apple Silicon
-- [uv](https://docs.astral.sh/uv/) and [ffmpeg](https://ffmpeg.org/): `brew install uv ffmpeg`
-- Internet connection (YouTube, lyrics, first-time model download)
+- Mac with **Apple Silicon (M1 or newer)** running **macOS 14 Sonoma or newer**
+- At least **10 GB free disk space** and an internet connection
+- Everything else (Homebrew, uv, ffmpeg, Python, AI models) is installed automatically by the installer below
 
 ## Hardware limitations / ข้อจำกัดด้านอุปกรณ์
 
@@ -18,13 +18,14 @@ Stem separation runs AI models locally on the Mac's GPU, so it is heavy.
 
 | | Requirement | Notes |
 |---|---|---|
-| Chip | **Apple Silicon (M1 or newer)** | Uses the GPU via PyTorch MPS. Intel Macs fall back to CPU — much slower than real time, and automatic lyric timing (MLX Whisper) is unavailable. |
+| Chip | **Apple Silicon (M1 or newer)** | Uses the GPU via PyTorch MPS. **Intel Macs are not supported** (current PyTorch has no Intel Mac builds). |
+| macOS | **14 Sonoma or newer** | Required by PyTorch. |
 | Memory | **16 GB RAM recommended** | Separation uses ~4 GB GPU memory plus ~1.6 GB for Whisper. 8 GB Macs are untested and will likely swap or be slow. |
 | Disk | **~5 GB for models + library** | Models ~2.6 GB (+ ~1.6 GB Whisper in `~/.cache/huggingface`). Each 5-min song ≈ 110 MB; library is capped at 5 GB by default (`KARAOKE_MAX_GB`). |
 | Speed | Tested on Apple M5 / 16 GB only | Default model separates ~1.5× faster than real time; playback starts after ~6 s. Older chips will be slower — if separation can't keep up, pick the faster "RoFormer" model in the Library tab. |
 
 - แอปนี้ประมวลผล AI บนเครื่องทั้งหมด ต้องใช้ **Mac ชิป Apple Silicon (M1 ขึ้นไป)** และแนะนำ **RAM 16 GB**
-- Mac ชิป Intel จะใช้ CPU แทน ช้ากว่าเวลาจริงมาก และไม่มีระบบจับจังหวะเนื้อเพลงอัตโนมัติ
+- ต้องเป็น **macOS 14 (Sonoma) ขึ้นไป** · **Mac ชิป Intel ใช้ไม่ได้** (PyTorch รุ่นที่ใช้ไม่มีเวอร์ชันสำหรับ Intel)
 - ทดสอบแล้วเฉพาะ Apple M5 / RAM 16 GB เครื่องรุ่นเก่ากว่าอาจแยกเสียงไม่ทันเล่น ให้เลือกโมเดล "RoFormer" ที่เร็วกว่าในแท็บคลังเพลง
 
 ## Windows / Linux
@@ -39,20 +40,65 @@ You are welcome to port it yourself (fork it — the MIT license allows this). M
 
 ตอนนี้รองรับเฉพาะ **macOS** เท่านั้น ไม่มีแผนทำเวอร์ชัน Windows/Linux ถ้าต้องการ สามารถ fork ไปพัฒนาต่อเองได้ตามสัญญาอนุญาต MIT (ดูรายการที่ต้องแก้ด้านบน)
 
-## Install & run / ติดตั้งและเปิดใช้งาน
+## Install / ติดตั้ง
+
+Open **Terminal** (Spotlight → type "Terminal"), paste this line, and press Enter:
+
+เปิดแอป **Terminal** (กด ⌘ + Space พิมพ์ "Terminal") วางคำสั่งนี้แล้วกด Enter:
+
+```bash
+zsh -c "$(curl -fsSL https://raw.githubusercontent.com/Nattawut-dev/lamai-karaoke/main/install.sh)"
+```
+
+The installer ([install.sh](install.sh)):
+
+1. Checks your Mac (Apple Silicon, macOS 14+, RAM, disk space)
+2. Installs Xcode Command Line Tools, Homebrew, uv and ffmpeg — only if missing (Homebrew asks for your Mac password)
+3. Downloads the project to `~/lamai-karaoke` and installs Python packages (~1.5 GB)
+4. Builds **Lamai Karaoke.app** into Applications
+
+Then open **Lamai Karaoke** from Launchpad. The first song downloads the AI models (~3 GB) once, so it takes a few extra minutes.
+
+ตัวติดตั้งจะเช็กเครื่อง → ติดตั้งเครื่องมือที่ยังไม่มี (Homebrew จะขอรหัสผ่านเครื่อง) → ดาวน์โหลดโปรเจกต์ไว้ที่ `~/lamai-karaoke` → สร้างแอป **Lamai Karaoke** ใน Applications
+เสร็จแล้วเปิดจาก Launchpad ได้เลย เพลงแรกจะดาวน์โหลดโมเดล AI (~3 GB) ครั้งเดียว จะช้ากว่าปกติสักพัก
+
+> Why not a .dmg? The app runs AI models with Python and needs yt-dlp updates often, so it is built on your own Mac instead. No Apple developer signing needed, and macOS won't block it.
+
+### Update / อัปเดต
+
+Run the same install command again (this also updates yt-dlp to the newest version). / รันคำสั่งติดตั้งเดิมซ้ำ (อัปเดต yt-dlp ให้ด้วย)
+
+If YouTube downloads stop working, running the install command again usually fixes it.
+Or update yt-dlp only: `cd ~/lamai-karaoke && uv lock --upgrade-package yt-dlp && uv sync`
+
+### Run without the app / เปิดด้วย Terminal
+
+```bash
+cd ~/lamai-karaoke && ./start.sh      # opens http://localhost:8765
+```
+
+### Manual install (developers)
 
 ```bash
 brew install uv ffmpeg
-git clone https://github.com/Nattawut-dev/lamai-karaoke.git
-cd lamai-karaoke
-./start.sh
+git clone https://github.com/Nattawut-dev/lamai-karaoke.git && cd lamai-karaoke
+./start.sh              # or ./mac/build.sh to build the app
 ```
 
-The browser opens http://localhost:8765 automatically. The first run installs Python packages and
-downloads AI models (~3–4 GB), so it can take a while.
-Optional: `./mac/build.sh` builds **Lamai Karaoke.app** into `/Applications` so you can launch it from the Dock.
+Installer options: `LAMAI_DIR=<path>` (install location), `LAMAI_NO_APP=1` (skip building the app).
 
-ครั้งแรกจะติดตั้งไลบรารีและดาวน์โหลดโมเดล AI (~3–4 GB) อาจใช้เวลาสักพัก · ถ้าอยากเปิดจาก Dock ให้รัน `./mac/build.sh`
+### Uninstall / ถอนการติดตั้ง
+
+```bash
+rm -rf ~/lamai-karaoke "/Applications/Lamai Karaoke.app" "$HOME/Applications/Lamai Karaoke.app"
+rm -rf ~/.cache/huggingface/hub/models--mlx-community--whisper-large-v3-turbo   # Whisper model
+rm -rf ~/.cache/torch/hub/checkpoints   # Demucs models (shared with other PyTorch apps — skip if unsure)
+```
+
+This deletes the app, songs library and AI models. Homebrew, uv and ffmpeg are left installed (`brew uninstall uv ffmpeg` to remove).
+ลบแอป คลังเพลง และโมเดลทั้งหมด ส่วน Homebrew/uv/ffmpeg ยังอยู่ (ลบด้วย `brew uninstall uv ffmpeg`)
+
+### Network / ความปลอดภัยเครือข่าย
 
 By default the server only answers requests from this Mac and from your own Tailscale devices.
 Home Wi‑Fi access is opt‑in (`KARAOKE_ALLOW_LAN=1`). Do not expose it to the public internet.
